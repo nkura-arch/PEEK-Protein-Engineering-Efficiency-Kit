@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block title %}Inbox - PEEK{% endblock %}
+
+{% block heading %}<section class="tool-heading" aria-labelledby="page-title"><h1 id="page-title">Inbox</h1><p>Saved work other people have shared with you, and your replies.</p></section>{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <div class="inbox-tabs" role="tablist" aria-label="Mailbox">
+            <a class="btn btn-sm {{ 'btn-primary' if box == 'inbox' else 'btn-outline-secondary' }}" href="{{ url_for('inbox.index') }}" {% if box == 'inbox' %}aria-current="page"{% endif %}>Received</a>
+            <a class="btn btn-sm {{ 'btn-primary' if box == 'sent' else 'btn-outline-secondary' }}" href="{{ url_for('inbox.index', box='sent') }}" {% if box == 'sent' %}aria-current="page"{% endif %}>Sent</a>
+        </div>
+
+        {% if not rows %}
+        <div class="card">
+            <div class="card-body">
+                {% if box == 'sent' %}
+                <p class="mb-0">You haven't sent anything yet. Open a saved item in your <a href="{{ url_for('library.index') }}">library</a> and use "Send to someone's inbox".</p>
+                {% else %}
+                <p class="mb-0">Nothing here yet. When someone invites you to collaborate or sends you a copy of their saved work, it shows up here.</p>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% for row in rows %}
+        {% set m = row.m %}
+        {% set other = m.recipient if box == 'sent' else m.sender %}
+        {% set other_url = peek_profile_url(other) %}
+        {% set waiting = m.status == 'pending' and box != 'sent' and row.open_offer %}
+        <div class="card inbox-message {% if m.id in new_ids %}is-new{% endif %} {% if waiting %}is-pending{% endif %}">
+            {% if waiting %}<span class="inbox-dot inbox-dot-corner" title="Waiting for your answer"><span class="visually-hidden">Waiting for your answer</span></span>{% endif %}
+            <div class="card-body">
+                <div class="inbox-head">
+                    {% from "profile/_avatar.html" import avatar %}{{ avatar(other) }}
+                    <div class="inbox-head-text">
+                        <div>
+                            {% if box == 'sent' %}To {% endif %}{% if other_url %}<a href="{{ other_url }}"><strong>{{ other.name }}</strong></a>{% else %}<strong>{{ other.name }}</strong>{% endif %}
+                            {% if m.id in new_ids %}<span class="inbox-new">New</span>{% endif %}
+                            {% if m.status == 'accepted' %}<span class="inbox-status inbox-status-ok">{{ 'Accepted' if m.kind == 'share' else 'Copy saved' }}</span>
+                            {% elif m.status == 'declined' %}<span class="inbox-status">Declined</span>
+                            {% elif m.status == 'withdrawn' %}<span class="inbox-status">Withdrawn</span>
+                            {% elif m.status == 'pending' and row.open_offer %}<span class="inbox-status inbox-status-wait">{{ 'Waiting for their answer' if box == 'sent' else 'Waiting for your answer' }}</span>
+                            {% endif %}
+                        </div>
+                        <div class="library-meta">{{ m.created_at.strftime('%b %d, %Y %H:%M') }} UTC</div>
+                    </div>
+                </div>
+
+                <p class="inbox-what">
+                    {% if m.kind == 'share' %}
+                        {{ 'You invited them' if box == 'sent' else 'Invited you' }} to collaborate on <strong>{{ m.item_title }}</strong>.
+                    {% elif m.kind == 'copy' %}
+                        {{ 'You sent them' if box == 'sent' else 'Sent you' }} a copy of <strong>{{ m.item_title }}</strong>.
+                    {% elif m.item_title %}
+                        About <strong>{{ m.item_title }}</strong>
+                    {% endif %}
+                </p>
+                {% if m.body %}<div class="inbox-body">{{ m.body }}</div>{% endif %}
+
+                {% if m.kind in ('share', 'copy') and not row.item %}
+                <p class="library-meta mb-0">This item has since been deleted.</p>
+                {% elif m.kind == 'share' and m.status == 'accepted' and not row.role %}
+                <p class="library-meta mb-0">This item is no longer shared with you.</p>
+                {% endif %}
+
+                <div class="inbox-actions">
+                    {% if waiting and m.kind == 'share' %}
+                    <form method="POST" action="{{ url_for('inbox.accept', message_id=m.id) }}" data-peek-nopersist>
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-sm btn-primary">Accept</button>
+                    </form>
+                    {% endif %}
+                    {% if row.role and (box == 'sent' or m.status != 'pending') %}
+                    <a class="btn btn-sm btn-primary" href="{{ url_for('library.open_item', item_id=row.item.id) }}">Open result</a>
+                    <a class="btn btn-sm btn-outline-primary" href="{{ url_for('library.detail', item_id=row.item.id) }}">Details &amp; comments</a>
+                    {% endif %}
+                    {% if waiting and m.kind == 'copy' %}
+                    <form method="POST" action="{{ url_for('inbox.save_copy', message_id=m.id) }}" data-peek-nopersist>
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-sm btn-primary">Save a copy to my library</button>
+                    </form>
+                    {% endif %}
+                    {% if waiting %}
+                    <form method="POST" action="{{ url_for('inbox.decline', message_id=m.id) }}" data-peek-nopersist>
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">Decline</button>
+                    </form>
+                    {% elif box != 'sent' %}
+                    <form method="POST" action="{{ url_for('inbox.delete', message_id=m.id) }}" data-peek-nopersist>
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">Remove</button>
+                    </form>
+                    {% endif %}
+                    {% if box == 'sent' and m.status == 'pending' and m.kind == 'share' %}
+                    <form method="POST" action="{{ url_for('inbox.withdraw', message_id=m.id) }}" data-peek-nopersist>
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">Withdraw invitation</button>
+                    </form>
+                    {% endif %}
+                </div>
+
+                {% if box != 'sent' %}
+                <details class="inbox-reply">
+                    <summary>Reply to {{ other.name }}</summary>
+                    <form method="POST" action="{{ url_for('inbox.reply', message_id=m.id) }}" data-peek-nopersist>
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <textarea class="form-control mb-2" name="body" rows="3" maxlength="{{ max_body }}" required aria-label="Your reply to {{ other.name }}"></textarea>
+                        <button type="submit" class="btn btn-sm btn-primary">Send reply</button>
+                    </form>
+                </details>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,44 @@
+. AI-Guided Codon Optimization (with Scoring)
+What it does:
+Suggests silent codon changes to improve expression, introduce restriction sites if desired, and adapt to host-specific codon usage.
+Scoring System:
+Each DNA variant is scored based on:
+Expression potential — predicted translation efficiency in the host.
+mRNA stability — avoids problematic secondary structures.
+Minimal codon changes — fewer edits preferred.
+Restriction site inclusion — sequences that introduce desired sites get a bonus.
+Output:
+Ranked DNA variants so the user can pick the sequence that balances efficiency, stability, minimal edits, and cloning needs.
+AI role: ✅
+Predicts expression and stability for scoring.
+Rule-based algorithms generate the candidate synonymous sequences.
+
+2. Smart Functional Amino Acid Insertions
+What it does:
+Suggests functional amino acid insertions, such as:
+Purification tags (His-tag, FLAG-tag)
+Flexible linkers between domains
+Solubility/stability-enhancing motifs
+How it works:
+AI predicts structural and functional compatibility of candidate insertions.
+Primer design for the insertions (Tm, NEB-calibration) is rule-based.
+Output:
+Ranked insertion options with predicted feasibility scores.
+
+3. Automated Cloning Workflow Planner
+What it does:
+Combines the outputs from codon optimization and functional insertion modules into a step-by-step cloning plan.
+AI role: ✅
+Suggests optimal order of steps, enzyme selection, and assembly strategy based on:
+Scarless cloning
+Minimal steps
+Avoiding conflicts with inserted motifs or restriction sites
+Output:
+Ready-to-use workflow with primers, target sites, and experimental recommendations.
+
+Integrated Flow (without multi-enzyme optimization)
+Input DNA + Goals → Codon optimization window opens.
+Generate candidate sequences → AI scores each variant (expression, stability, minimal edits, restriction sites).
+Top sequences feed into functional insertion module → AI predicts compatible amino acid insertions.
+Automated workflow planner → AI generates a lab-ready cloning strategy using the top-ranked variants.
+✅ Result: AI-driven PEEK generates scored sequences and a practical cloning plan, optimizing expression, stability, and functional insertions — all without unnecessary complexity from multi-enzyme combinatorial searches.

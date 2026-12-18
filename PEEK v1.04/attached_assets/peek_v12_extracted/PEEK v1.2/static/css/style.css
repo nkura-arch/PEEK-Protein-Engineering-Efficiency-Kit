@@ -1,0 +1,457 @@
+/* ============================================
+   PEEK Professional Theme - Purple & Blue
+   ============================================ */
+
+:root {
+    --peek-primary: #6366f1;
+    --peek-secondary: #3b82f6;
+    --peek-accent: #8b5cf6;
+    --peek-dark: #0f172a;
+    --peek-light: #f0f9ff;
+    --peek-border: #1e293b;
+}
+
+/* ============================================
+   NAVIGATION & HEADER
+   ============================================ */
+
+.peek-navbar {
+    background: linear-gradient(135deg, var(--peek-dark) 0%, #1a1f3a 100%) !important;
+    border-bottom: 2px solid var(--peek-primary);
+    padding: 1rem 0;
+    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.1);
+    position: sticky;
+    top: 0;
+    z-index: 1030;
+}
+
+.peek-brand {
+    font-size: 1.5rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--peek-primary), var(--peek-accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: -0.5px;
+}
+
+.navbar-subtitle {
+    font-size: 0.75rem;
+    color: #94a3b8;
+    font-weight: 400;
+    display: none;
+}
+
+@media (min-width: 992px) {
+    .navbar-subtitle {
+        display: inline;
+    }
+}
+
+.navbar-nav .nav-link {
+    color: #cbd5e1 !important;
+    font-weight: 500;
+    margin-left: 1.5rem;
+    position: relative;
+    transition: all 0.3s ease;
+}
+
+.navbar-nav .nav-link:hover {
+    color: var(--peek-primary) !important;
+}
+
+.navbar-nav .nav-link.active {
+    color: var(--peek-primary) !important;
+    border-bottom: 2px solid var(--peek-primary);
+    padding-bottom: 0.5rem;
+}
+
+/* ============================================
+   CARDS & CONTAINERS
+   ============================================ */
+
+.card {
+    border: 1px solid var(--peek-border);
+    background: linear-gradient(135deg, #0f172a 0%, #1a1f3a 100%);
+    box-shadow: 0 4px 20px rgba(99, 102, 241, 0.08);
+    margin-bottom: 2rem;
+    border-radius: 0.75rem;
+    transition: all 0.3s ease;
+}
+
+.card:hover {
+    box-shadow: 0 8px 30px rgba(99, 102, 241, 0.12);
+}
+
+.card-header {
+    background: linear-gradient(135deg, var(--peek-primary), var(--peek-accent));
+    color: white;
+    border: none;
+    border-radius: 0.75rem 0.75rem 0 0;
+    padding: 1.5rem;
+}
+
+.card-header h2,
+.card-header h3 {
+    margin: 0;
+    font-weight: 600;
+}
+
+.card-header small {
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 0.85rem;
+    display: block;
+    margin-top: 0.5rem;
+}
+
+.card-body {
+    padding: 2rem;
+}
+
+/* ============================================
+   FORMS
+   ============================================ */
+
+.form-label {
+    font-weight: 600;
+    color: #e2e8f0;
+    margin-bottom: 0.75rem;
+    font-size: 0.95rem;
+}
+
+.form-control,
+.form-select {
+    background-color: #1a1f3a;
+    border: 1.5px solid var(--peek-border);
+    color: #e2e8f0;
+    border-radius: 0.5rem;
+    padding: 0.75rem 1rem;
+    font-size: 0.95rem;
+    transition: all 0.3s ease;
+}
+
+.form-control:focus,
+.form-select:focus {
+    background-color: #1a1f3a;
+    border-color: var(--peek-primary);
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+    color: #e2e8f0;
+}
+
+.form-control::placeholder {
+    color: #64748b;
+}
+
+.form-text {
+    color: #94a3b8;
+    font-size: 0.85rem;
+    margin-top: 0.5rem;
+}
+
+.form-control.font-monospace {
+    font-family: 'Monaco', 'Menlo', 'Courier New', monospace;
+    font-size: 0.9rem;
+    letter-spacing: 0.5px;
+}
+
+/* ============================================
+   BUTTONS
+   ============================================ */
+
+.btn-primary {
+    background: linear-gradient(135deg, var(--peek-primary), var(--peek-accent));
+    border: none;
+    font-weight: 600;
+    padding: 0.75rem 1.75rem;
+    border-radius: 0.5rem;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(99, 102, 241, 0.25);
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 25px rgba(99, 102, 241, 0.35);
+    background: linear-gradient(135deg, var(--peek-accent), var(--peek-primary));
+}
+
+.btn-primary:active {
+    transform: translateY(0);
+}
+
+.btn-outline-primary {
+    border: 1.5px solid var(--peek-primary);
+    color: var(--peek-primary);
+}
+
+.btn-outline-primary:hover {
+    background-color: var(--peek-primary);
+    border-color: var(--peek-primary);
+    color: white;
+}
+
+.btn-sm {
+    font-size: 0.85rem;
+}
+
+/* ============================================
+   TABLES
+   ============================================ */
+
+.table {
+    color: #e2e8f0;
+    margin-bottom: 0;
+}
+
+.table th {
+    background: linear-gradient(135deg, #1a2f4a, #1a1f3a);
+    color: #e2e8f0;
+    font-weight: 600;
+    border-bottom: 2px solid var(--peek-primary);
+    border-color: var(--peek-border);
+    padding: 1rem 0.75rem;
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.table td {
+    border-color: var(--peek-border);
+    padding: 0.875rem 0.75rem;
+    vertical-align: middle;
+    font-size: 0.95rem;
+}
+
+.table-striped > tbody > tr:nth-of-type(odd) {
+    background-color: rgba(99, 102, 241, 0.05);
+}
+
+.table-striped > tbody > tr:hover {
+    background-color: rgba(99, 102, 241, 0.1);
+}
+
+.table-sm th,
+.table-sm td {
+    padding: 0.5rem 0.6rem;
+    font-size: 0.85rem;
+}
+
+/* ============================================
+   BADGES
+   ============================================ */
+
+.badge {
+    font-weight: 600;
+    padding: 0.35em 0.65em;
+    border-radius: 0.35rem;
+    font-size: 0.8em;
+}
+
+.bg-success {
+    background-color: #10b981 !important;
+}
+
+.bg-warning {
+    background-color: #f59e0b !important;
+    color: #0f172a !important;
+}
+
+.bg-danger {
+    background-color: #ef4444 !important;
+}
+
+.bg-info {
+    background-color: var(--peek-secondary) !important;
+}
+
+.text-primary {
+    color: var(--peek-primary) !important;
+}
+
+/* ============================================
+   ALERTS
+   ============================================ */
+
+.alert {
+    border: 1px solid var(--peek-border);
+    border-radius: 0.5rem;
+    background-color: rgba(99, 102, 241, 0.1);
+    color: #e2e8f0;
+}
+
+.alert-success {
+    background-color: rgba(16, 185, 129, 0.1);
+    border-color: rgba(16, 185, 129, 0.3);
+    color: #86efac;
+}
+
+.alert-danger {
+    background-color: rgba(239, 68, 68, 0.1);
+    border-color: rgba(239, 68, 68, 0.3);
+    color: #fca5a5;
+}
+
+.alert-info {
+    background-color: rgba(59, 130, 246, 0.1);
+    border-color: rgba(59, 130, 246, 0.3);
+    color: #93c5fd;
+}
+
+/* ============================================
+   SEQUENCES & MONOSPACE
+   ============================================ */
+
+.font-monospace {
+    font-family: 'Monaco', 'Menlo', 'Courier New', monospace;
+    letter-spacing: 0.5px;
+}
+
+.sequence-display {
+    background: linear-gradient(135deg, #1a1f3a, #0f172a);
+    padding: 1.25rem;
+    border: 1px solid var(--peek-border);
+    border-radius: 0.5rem;
+    font-family: 'Monaco', 'Menlo', 'Courier New', monospace;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    overflow-x: auto;
+    color: #cbd5e1;
+}
+
+.seq-cell {
+    font-family: 'Monaco', 'Menlo', 'Courier New', monospace;
+    font-size: 0.82rem;
+    white-space: normal;
+    word-break: break-all;
+    overflow-wrap: anywhere;
+    display: block;
+}
+
+.sequence-highlight {
+    background: linear-gradient(135deg, var(--peek-primary), var(--peek-accent));
+    color: white;
+    padding: 0.15rem 0.4rem;
+    border-radius: 0.2rem;
+    font-weight: 600;
+}
+
+/* ============================================
+   FOOTER
+   ============================================ */
+
+.peek-footer {
+    background: linear-gradient(135deg, var(--peek-dark) 0%, #1a1f3a 100%);
+    border-top: 1px solid var(--peek-border);
+    margin-top: 3rem;
+}
+
+.peek-footer small {
+    color: #94a3b8;
+}
+
+/* ============================================
+   UTILITIES
+   ============================================ */
+
+.copy-btn {
+    cursor: pointer;
+    transition: all 0.2s ease;
+    color: #94a3b8;
+    border-color: var(--peek-border) !important;
+}
+
+.copy-btn:hover {
+    transform: translateY(-2px);
+    color: var(--peek-primary);
+    border-color: var(--peek-primary) !important;
+}
+
+.copy-btn.active {
+    transform: translateY(-1px);
+}
+
+/* ============================================
+   SPINNERS
+   ============================================ */
+
+.spinner {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border: 3px solid var(--peek-border);
+    border-radius: 50%;
+    border-top-color: var(--peek-primary);
+    animation: peek-spin 1s ease-in-out infinite;
+}
+
+@keyframes peek-spin {
+    to { transform: rotate(360deg); }
+}
+
+/* ============================================
+   HIGHLIGHTS
+   ============================================ */
+
+.success-highlight {
+    background-color: rgba(16, 185, 129, 0.2);
+    color: #86efac;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    border-left: 3px solid #10b981;
+}
+
+.error-highlight {
+    background-color: rgba(239, 68, 68, 0.2);
+    color: #fca5a5;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    border-left: 3px solid #ef4444;
+}
+
+/* ============================================
+   RESPONSIVE
+   ============================================ */
+
+@media (max-width: 768px) {
+    .card-body {
+        padding: 1.5rem;
+    }
+
+    .table-responsive {
+        font-size: 0.9rem;
+    }
+
+    .seq-cell {
+        font-size: 0.75rem;
+    }
+
+    .card-header {
+        padding: 1rem 1.5rem;
+    }
+
+    .card-header h2 {
+        font-size: 1.25rem;
+    }
+}
+
+/* ============================================
+   ACCESSIBILITY
+   ============================================ */
+
+:focus-visible {
+    outline: 2px solid var(--peek-primary);
+    outline-offset: 2px;
+}
+
+/* ============================================
+   ANIMATIONS
+   ============================================ */
+
+.fade-in {
+    animation: fadeIn 0.3s ease-in;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+

@@ -1,0 +1,267 @@
+import streamlit as st
+import pandas as pd
+import io
+from silent_mutation_engine import (
+    find_silent_sites, 
+    filter_enzymes_not_in_sequence, 
+    rank_results_by_preference,
+    save_results_to_csv,
+    get_preferred_enzymes
+)
+
+# Configure page
+st.set_page_config(
+    page_title="Silent Mutation Tool",
+    page_icon="🧬",
+    layout="wide"
+)
+
+def validate_dna_sequence(sequence):
+    """Validate DNA sequence input"""
+    if not sequence:
+        return False, "Please enter a DNA sequence"
+    
+    # Check for valid nucleotides only
+    valid_bases = set('ATCG')
+    sequence_bases = set(sequence.upper())
+    
+    if not sequence_bases.issubset(valid_bases):
+        invalid_bases = sequence_bases - valid_bases
+        return False, f"Invalid characters found: {', '.join(invalid_bases)}. Only A, T, C, G are allowed."
+    
+    return True, "Valid DNA sequence"
+
+def display_result_card(result, result_num):
+    """Display a single result in a compact card format"""
+    with st.container():
+        # Header row with key info
+        col1, col2, col3, col4 = st.columns([1, 1, 1, 1])
+        with col1:
+            st.markdown(f"**#{result_num} - {str(result['enzyme'])}**")
+        with col2:
+            st.markdown(f"Site: `{result['enzyme'].site}`")
+        with col3:
+            st.markdown(f"Cut: {result['new_cut'] + 1} (Benchling)")
+        with col4:
+            st.markdown(f"Side: {result['removed_side']}")
+        
+        # Sequence comparison
+        st.markdown("**Sequence Changes:**")
+        col_seq1, col_seq2 = st.columns([1, 1])
+        with col_seq1:
+            st.text(f"Original: {result['orig_window']}")
+            st.text(f"Mutated:  {result['mutated']}")
+        with col_seq2:
+            st.text(f"Amino Acids: {result['aa']}")
+            if result['removed_bases']:
+                st.text(f"Changes: {result['removed_bases']}")
+        
+        st.markdown("---")
+
+def main():
+    st.title("🧬 Silent Mutation Tool for Plasmids")
+    st.markdown("Find silent mutations to insert restriction enzyme cut sites without changing amino acid sequences.")
+    
+    # Single-page layout with columns
+    col1, col2 = st.columns([1, 1])
+    
+    with col1:
+        st.header("📝 Input Parameters")
+        
+        # DNA sequence input
+        st.subheader("DNA Sequence")
+        dna_input = st.text_area(
+            "Enter DNA sequence (A, T, C, G only):",
+            height=150,
+            placeholder="ATGCGATCGATCGATCG...",
+            help="Paste your full DNA sequence here. Only uppercase nucleotides A, T, C, G are allowed."
+        )
+        
+        if dna_input:
+            dna_input = dna_input.strip().upper().replace('\n', '').replace(' ', '')
+            is_valid, message = validate_dna_sequence(dna_input)
+            if is_valid:
+                st.success(f"✅ {message} ({len(dna_input)} bp)")
+            else:
+                st.error(f"❌ {message}")
+    
+    with col2:
+        st.header("⚙️ Analysis Settings")
+        
+        # Parameters in two sub-columns for compact layout
+        param_col1, param_col2 = st.columns(2)
+        
+        with param_col1:
+            cut_pos = st.number_input(
+                "Cut position (1-based):",
+                min_value=1,
+                value=100,
+                help="Position where you want to introduce the cut site"
+            )
+            
+            window_codons = st.number_input(
+                "Window (codons):",
+                min_value=3,
+                max_value=30,
+                value=10,
+                help="Size of the mutation window in codons"
+            )
+        
+        with param_col2:
+            tolerance = st.number_input(
+                "Tolerance (± bases):",
+                min_value=0,
+                max_value=50,
+                value=3,
+                help="Acceptable distance from cut position"
+            )
+            
+            max_changes = st.number_input(
+                "Max changes:",
+                min_value=1,
+                max_value=10,
+                value=3,
+                help="Maximum codon changes allowed"
+            )
+    
+    # Analysis button spanning full width
+    st.markdown("---")
+    if st.button("🔍 Find Silent Mutations", type="primary", use_container_width=True):
+        if not dna_input:
+            st.error("Please enter a DNA sequence")
+            return
+        
+        is_valid, message = validate_dna_sequence(dna_input)
+        if not is_valid:
+            st.error(message)
+            return
+        
+        if cut_pos > len(dna_input):
+            st.error(f"Cut position ({cut_pos}) is beyond sequence length ({len(dna_input)})")
+            return
+        
+        # Quick validation first
+        cut_pos_0based = cut_pos - 1
+        available_enzymes = filter_enzymes_not_in_sequence(dna_input)
+        
+        # Progress indicators
+        progress_bar = st.progress(0)
+        status_text = st.empty()
+        
+        try:
+            status_text.text(f"Filtering enzymes... Found {len(available_enzymes)} candidates")
+            progress_bar.progress(25)
+            
+            # Find silent sites with progress updates
+            status_text.text("Analyzing codon mutations...")
+            progress_bar.progress(50)
+            
+            results = find_silent_sites(
+                dna_input, 
+                cut_pos_0based, 
+                tolerance, 
+                window_codons, 
+                available_enzymes, 
+                coding_start_pos=1,  # Fixed to 1 (Benchling-style)
+                max_changes=max_changes
+            )
+            
+            progress_bar.progress(75)
+            status_text.text("Processing results...")
+            
+            if not results:
+                progress_bar.progress(100)
+                status_text.text("Analysis complete")
+                st.warning("❌ No valid silent mutations found with the given parameters.")
+                st.info("Try increasing the tolerance or window size.")
+                return
+            
+            # Rank results by preference
+            results_df, matched_preferred = rank_results_by_preference(results)
+            progress_bar.progress(100)
+            status_text.text(f"Analysis complete - Found {len(results)} mutations!")
+            
+            # Clear progress indicators
+            progress_bar.empty()
+            status_text.empty()
+            
+            st.success(f"✅ Found {len(results)} valid silent mutations!")
+            
+            # Show preferred enzyme matches
+            if matched_preferred:
+                preferred_list = ", ".join(matched_preferred)
+                st.info(f"💡 Preferred enzymes found: {preferred_list}")
+            else:
+                st.warning("⚠️ No preferred enzymes found. Showing other options.")
+            
+            # Display top 3 results
+            st.header("🎯 Top 3 Most Useful Results")
+            top_results = results_df.head(3).to_dict('records')
+            
+            for i, result in enumerate(top_results, 1):
+                display_result_card(result, i)
+            
+            # Summary statistics in columns
+            col1, col2, col3, col4 = st.columns(4)
+            with col1:
+                st.metric("Total Results", len(results))
+            with col2:
+                st.metric("Preferred Enzymes", len(matched_preferred))
+            with col3:
+                unique_enzymes = results_df['enzyme'].astype(str).nunique()
+                st.metric("Unique Enzymes", unique_enzymes)
+            with col4:
+                avg_changes = results_df['removed_bases'].str.len().mean() if not results_df.empty else 0
+                st.metric("Avg. Changes", f"{avg_changes:.1f}")
+            
+            # CSV download section
+            st.markdown("---")
+            if len(results) > 3:
+                st.info(f"Showing top 3 of {len(results)} results. Download CSV for complete analysis.")
+            
+            # Create CSV file
+            csv_filename = "silent_mutation_results.csv"
+            save_results_to_csv(results, csv_filename)
+            
+            # Read the CSV file for download
+            with open(csv_filename, 'r') as file:
+                csv_data = file.read()
+            
+            # Create download button
+            st.download_button(
+                label="📥 Download Complete Results (CSV)",
+                data=csv_data,
+                file_name="silent_mutation_results.csv",
+                mime="text/csv",
+                use_container_width=True
+            )
+                
+        except Exception as e:
+            progress_bar.empty()
+            status_text.empty()
+            st.error(f"An error occurred during analysis: {str(e)}")
+            st.info("Please check your input parameters and try again.")
+    
+    # Information section
+    with st.expander("ℹ️ About This Tool"):
+        st.markdown("""
+        **Silent Mutation Tool** helps you find optimal locations to introduce restriction enzyme cut sites 
+        in your plasmid sequences without changing the amino acid sequence.
+        
+        **How it works:**
+        1. Analyzes your DNA sequence around the specified cut position
+        2. Finds synonymous codon substitutions that maintain the same amino acids
+        3. Checks if these mutations create recognition sites for restriction enzymes
+        4. Ranks results by enzyme preference and mutation efficiency
+        
+        **Preferred Enzymes:** SalI, EagI, RsrII, KpnI, MluI, SbfI, NcoI, DpnI
+        
+        **Tips:**
+        - Use 1-based indexing (as shown in Benchling)
+        - Increase tolerance if no results are found
+        - Larger window sizes provide more mutation options
+        - Results are ranked by enzyme preference and number of changes
+        """)
+
+if __name__ == "__main__":
+    main()

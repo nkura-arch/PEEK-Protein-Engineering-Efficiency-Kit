@@ -1,0 +1,65 @@
+def design_direct_insertion_primers(dna, position, insert_seq, min_tm=55, max_tm=72):
+    """
+    Design primers for direct insertion using homology arms:
+    Forward primer: 5' end of left homology arm
+    Reverse primer: 3' end of right homology arm (reverse complement)
+    
+    Parameters:
+        dna (str): Original DNA sequence
+        position (int): 1-based insertion position
+        insert_seq (str): Nucleotide sequence to insert
+        min_tm (float): Minimum desired Tm (°C)
+        max_tm (float): Maximum desired Tm (°C)
+    
+    Returns:
+        dict with forward/reverse primers, Tm, GC%, homology arms
+    """
+    # 0-based index
+    pos = position - 1
+    arm_len = 20  # default homology arm length
+    
+    # Define homology arms
+    left_arm = dna[max(0, pos - arm_len):pos]
+    right_arm = dna[pos:pos + arm_len]
+    homology_full = left_arm + insert_seq + right_arm
+
+    # Function to extend or trim to achieve target Tm
+    def extend_primer(seq, desired_tm_range=(min_tm, max_tm)):
+        # Start with 18 nt
+        primer_len = 18
+        max_len = 40
+        while primer_len <= max_len:
+            candidate = seq[:primer_len]
+            tm, gc = tm_nn_neb(candidate)
+            if desired_tm_range[0] <= tm <= desired_tm_range[1]:
+                return candidate, tm, gc
+            primer_len += 1
+        # fallback: use last candidate
+        tm, gc = tm_nn_neb(seq[:max_len])
+        return seq[:max_len], tm, gc
+
+    # Forward primer: 5' end of left arm
+    f_primer, f_tm, f_gc = extend_primer(left_arm + insert_seq + right_arm)
+
+    # Reverse primer: 3' end of right arm (reverse complement)
+    r_primer_seq = right_arm[::-1] + insert_seq[::-1] + left_arm[::-1]
+    r_primer, r_tm, r_gc = extend_primer(reverse_complement(r_primer_seq))
+
+    avg_tm = (f_tm + r_tm) / 2
+    recommended_anneal = avg_tm - 3
+
+    return {
+        'left_arm': left_arm,
+        'insert_seq': insert_seq,
+        'right_arm': right_arm,
+        'homology_full': homology_full,
+        'f_primer': f_primer,
+        'r_primer': r_primer,
+        'f_tm': round(f_tm, 1),
+        'r_tm': round(r_tm, 1),
+        'f_gc': round(f_gc, 1),
+        'r_gc': round(r_gc, 1),
+        'avg_tm': round(avg_tm, 1),
+        'recommended_anneal': int(round(recommended_anneal)),
+        'insertion_point': f"Position {position} in sequence"
+    }

@@ -1,0 +1,79 @@
+PEEK V11 - Studio visual direction
+=================================
+
+Artwork and optional motion:
+- The original glowing glass illustration is retained. The experimental real-time
+  3D model, renderer and Three.js dependency have been removed.
+- Scrolling shifts the artwork
+  by at most 20px and the background by at most 18px. Text and forms stay stationary.
+- The Motion on/off button remembers the preference locally. Device reduced-motion
+  settings take precedence. There is no WebGL requirement or renderer download.
+- Hover/press feedback, animated switches and brief selection outlines are optional;
+  they never intercept submissions, delay navigation or change scientific results.
+
+Readability refinement:
+- Darker midnight surfaces and quieter background lighting.
+- The existing DNA artwork fades to transparent along every edge using CSS.
+- Labels and main buttons use 14px text, inputs 16px, supporting text 13px.
+- Headings have more weight and less condensed letter spacing.
+- Mobile tool navigation uses two rows with larger tap targets.
+- Results tables, primer details and explanatory copy use larger type.
+- The readability refinement changes CSS only; the image pixels and backend are unchanged.
+
+The existing workspace layout is retained. This pass adds a midnight-blue
+atmosphere, very subtle coordinate texture, broad orbital arcs, translucent
+panels, ice-blue actions and restrained champagne details. Manrope is hosted
+locally with its SIL Open Font License in static/fonts/OFL.txt.
+
+The custom DNA illustration is decorative, not a scientific diagram.
+Project asset: static/dna-glass-v11.webp (149,008 bytes).
+Local path: C:\Users\Owner\Desktop\PEEK-V11\static\dna-glass-v11.webp
+It was created with the built-in image-generation tool and encoded as WebP
+for web delivery. The original generated PNG is preserved.
+
+Generation prompt:
+Use case: stylized-concept. Asset type: premium scientific web application
+hero illustration, decorative not a scientific diagram. Create a breathtaking
+photorealistic 3D macro studio render of one elegant double-helix DNA sculpture,
+two smooth substantial optical-glass ribbon backbones connected by elegant
+thin glass rungs, helix axis diagonally from lower left to upper right, one
+full rotation, entirely inside frame. Sculptural translucent sapphire blue
+and ice-blue glass with subtle pale champagne reflections on a few glass
+edges. Strong realistic refractions, polished beveled highlights, delicate
+caustics, luxury industrial design. Background solid very deep midnight navy
+almost black #07111e with subtle blue glow near the subject. Composition
+horizontal 3:2, helix fills right-center 75% with breathing room, photographic
+85mm lens perspective, intentional shallow depth, sharp near detail, no text,
+no letters, no logos, no charts, no website mockup, no purple, no magenta,
+no green. Restrained cinematic studio lighting, luminous cyan-white rim light,
+not neon or cyberpunk. Art directed like a high-end biotech brand campaign.
+
+Performance and accessibility:
+- New artwork and fonts are local assets, without runtime third-party calls.
+- Artwork is decorative and excluded from the accessibility tree.
+- All form controls and input/result logic are retained.
+- The title and input controls are immediately visible; no fade-in delay.
+- Subtle artwork movement respects reduced-motion preferences.
+- Mobile fields retain 16px text to avoid iOS focus zoom.
+- Glass panels have opaque fallbacks; no part of the website uses WebGL.
+- Existing backend files, main.js, requirements and scientific logic are unchanged.
+
+Readability and content refinement (October 25, 2026):
+- Removed the added sequence preview and guidance panels from Silent Mutations and Primer Design.
+- Both original forms now occupy the full card width. Removed the unused preview template and JavaScript.
+- Main control labels and buttons use 16px type; supporting form text uses 15px.
+- Removed generic hero, sidebar and footer slogans and background ornaments.
+- Retained the blue glass DNA artwork and optional subtle interaction feedback.
+- Rechecked all four page layouts at desktop, tablet and phone widths in Chrome.
+- Backend byte comparisons and ten V10/V11 POST context comparisons passed again.
+
+Transparent artwork and typography update:
+- Current artwork: static/dna-glass-transparent-v11.webp. RGBA transparency retained.
+- Edited using the built-in image-generation tool; converted to WebP without changing alpha.
+- Removed the dark artwork background and CSS backing glow; retained luminous glass edges.
+- Replaced Manrope with Arial, Helvetica Neue, Helvetica and sans-serif fallbacks.
+- Existing scientific sequence text remains monospaced; control sizes stay at 16px.
+- The original glass image and unused font files are retained as source assets.
+
+Background-removal prompt:
+Use case: background-extraction. Edit target: the supplied PEEK glass DNA image. Remove ONLY the dark navy background and all dark ambient haze, including every space between the helix ribbons and ladder rungs. Produce a genuine RGBA transparent-background cutout. Preserve the exact diagonal composition, glass DNA shape, luminous icy-blue/silver highlights, detailed refractions, fine rungs and original proportions. Keep delicate pale blue emitted light only close to the glass edges, with translucent alpha falling smoothly to completely transparent outside. No opaque navy rectangle, no dark vignette, no black halo, no floor, no shadow, no checkerboard painted into image. The page background must show through empty spaces and translucent glass. Do not redesign, stylize or add anything to the sculpture. No purple. Output a wide 3:2 image.

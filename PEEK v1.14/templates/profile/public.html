@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block title %}{{ person.name }} - PEEK{% endblock %}
+
+{% block heading %}<section class="tool-heading" aria-labelledby="page-title"><h1 id="page-title">Profile</h1><p>A PEEK user's profile.</p></section>{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-7 mx-auto">
+        <div class="card">
+            <div class="card-body">
+                {% include "profile/_card.html" %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

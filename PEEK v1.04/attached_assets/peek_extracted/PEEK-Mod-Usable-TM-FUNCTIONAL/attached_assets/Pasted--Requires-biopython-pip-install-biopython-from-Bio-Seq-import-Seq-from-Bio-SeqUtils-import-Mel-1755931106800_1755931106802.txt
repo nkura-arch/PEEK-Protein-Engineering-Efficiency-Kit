@@ -1,0 +1,132 @@
+# Requires: biopython (pip install biopython)
+from Bio.Seq import Seq
+from Bio.SeqUtils import MeltingTemp as mt
+import statistics
+
+# ---------- PARAMETERS (tune as needed) ----------
+Q5_NA = 50         # mM monovalent (approx)
+Q5_MG = 2          # mM Mg++
+Q5_dNTP = 0.2      # mM dNTP
+PRIMER_CONC = 500e-9  # 500 nM
+MIN_PRIMER = 20
+MAX_COMBINED = 60
+MAX_TM_DIFF = 5.0
+NEB_ANNEAL_OFFSET = 3.0  # NEB-style anneal ≈ avg_Tm - 3
+
+# ---------- NN Tm calculation ----------
+def tm_nn(primer_seq, Na=Q5_NA, Mg=Q5_MG, dNTP=Q5_dNTP, dnac=PRIMER_CONC):
+    """Return raw SantaLucia NN Tm (°C) and GC% using Biopython Tm_NN."""
+    p = primer_seq.upper()
+    if not p:
+        return 0.0, 0.0
+    # Biopython expects conc in M and accepts Na (mM) and Mg (mM) or numeric - using same names
+    try:
+        tm_raw = mt.Tm_NN(p, nn_table=mt.DNA_NN4,
+                         Na=Na, Mg=Mg, dNTPs=dNTP,
+                         dnac1=dnac, dnac2=dnac)
+    except Exception:
+        tm_raw = 0.0
+    gc = 100.0 * (p.count("G") + p.count("C")) / len(p)
+    return round(tm_raw, 1), round(gc, 1)
+
+# ---------- Calibration ----------
+def calibrate_neb_offset(example_pairs):
+    """
+    example_pairs: list of dicts with keys:
+      - 'primer_seq' : string (primer sequence, 5'->3')
+      - 'neb_tm'     : float  (NEB-reported Tm for this primer)
+    Returns:
+      - neb_corr (float) additive offset to apply to NN Tm to better match NEB
+    """
+    diffs = []
+    for ex in example_pairs:
+        p = ex['primer_seq']
+        neb_t = float(ex['neb_tm'])
+        nn_t, _ = tm_nn(p)
+        diffs.append(neb_t - nn_t)
+    if not diffs:
+        return 0.0
+    # Use median to be robust to outliers, but you can use mean()
+    neb_corr = statistics.median(diffs)
+    return round(neb_corr, 2)
+
+# ---------- Apply correction ----------
+def tm_nn_neb_adjusted(primer_seq, neb_corr=0.0):
+    """Return corrected Tm (NN + neb_corr) and GC%."""
+    nn, gc = tm_nn(primer_seq)
+    return round(nn + neb_corr, 1), gc
+
+# ---------- Primer pair design (optimizing lengths) ----------
+def design_primer_pair(avail_forward, avail_reverse_rc,
+                       neb_corr=0.0, target_anneal=None,
+                       min_len=MIN_PRIMER, max_combined=MAX_COMBINED,
+                       max_tm_diff=MAX_TM_DIFF):
+    """
+    avail_forward: seq starting immediately right of insertion (5'->3')
+    avail_reverse_rc: reverse-complement of left flank (already in 5'->3' orientation)
+    neb_corr: additive calibration offset to approximate NEB
+    target_anneal: desired annealing temp (°C). If provided, target_avg_tm = target_anneal + NEB_ANNEAL_OFFSET
+    Returns best primer pair dict or None.
+    """
+    # Determine target average Tm
+    if target_anneal is None:
+        target_avg_tm = 68.0  # fallback default NEB-like target
+    else:
+        target_avg_tm = target_anneal + NEB_ANNEAL_OFFSET
+
+    best = None
+    # We try all feasible forward lengths starting from min_len to available (but leave room for min reverse)
+    max_forward_possible = min(len(avail_forward), max_combined - min_len)
+    for f_take in range(min_len, max_forward_possible + 1):
+        f_seq = avail_forward[:f_take]
+        f_tm_raw, f_gc = tm_nn(f_seq)
+        f_tm = f_tm_raw + neb_corr
+
+        max_r_allowed = max_combined - f_take
+        max_r_possible = min(len(avail_reverse_rc), max_r_allowed)
+        if max_r_possible < min_len:
+            continue
+
+        # prefer shorter reverse primers first (so we get compact solutions)
+        for r_take in range(min_len, max_r_possible + 1):
+            r_seq = avail_reverse_rc[:r_take]
+            r_tm_raw, r_gc = tm_nn(r_seq)
+            r_tm = r_tm_raw + neb_corr
+
+            if abs(f_tm - r_tm) > max_tm_diff:
+                continue
+
+            avg_tm = (f_tm + r_tm) / 2.0
+            combined_len = f_take + r_take
+
+            score = (abs(avg_tm - target_avg_tm), combined_len)
+            record = {
+                'f_primer': f_seq, 'r_primer': r_seq,
+                'f_tm': round(f_tm,1), 'r_tm': round(r_tm,1),
+                'f_gc': f_gc, 'r_gc': r_gc,
+                'avg_tm': round(avg_tm,1), 'combined_len': combined_len,
+                'score': score,
+                'recommended_anneal': int(round(avg_tm - NEB_ANNEAL_OFFSET))
+            }
+
+            if best is None or score < best['score']:
+                best = record
+
+    return best
+
+# ---------- Example usage / calibration step ----------
+if __name__ == "__main__":
+    # Example you provided — we'll use these to compute neb_corr
+    examples = [
+        {'primer_seq': "YOUR_PRIMER_SEQ_1", 'neb_tm': 75.0},  # replace YOUR_PRIMER_SEQ_1 etc
+        {'primer_seq': "YOUR_PRIMER_SEQ_2", 'neb_tm': 70.0},
+    ]
+    # Replace example sequences with actual sequences you measured.
+    # For demonstration we compute neb_corr:
+    # neb_corr = calibrate_neb_offset(examples)
+    # print("calibrated NEB correction (°C):", neb_corr)
+
+    # After calibration, use:
+    # primers = design_primer_pair(avail_forward, avail_reverse_rc, neb_corr=neb_corr, target_anneal=71)
+    # print(primers)
+    pass

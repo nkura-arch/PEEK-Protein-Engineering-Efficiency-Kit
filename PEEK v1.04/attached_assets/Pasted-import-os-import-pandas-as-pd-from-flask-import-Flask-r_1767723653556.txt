@@ -1,0 +1,322 @@
+import os
+import pandas as pd
+from flask import Flask, request, render_template, jsonify, send_file, flash, redirect, url_for
+
+# Import existing algorithm module (unchanged)
+from silent_mutation_engine import (
+    find_silent_sites, 
+    filter_enzymes_not_in_sequence, 
+    rank_results_by_preference,
+    save_results_to_csv,
+    get_preferred_enzymes,
+    score_results_with_codon_optimization,
+    export_scored_results_to_csv,
+    get_top_codon_optimized_variants
+)
+
+from motif_library import get_motif_library
+
+from Bio.Seq import Seq
+from Bio.Restriction import CommOnly
+from Bio.SeqUtils import MeltingTemp as mt
+import math
+import statistics
+
+app = Flask(__name__)
+app.secret_key = os.environ.get("SESSION_SECRET", "dev-secret-key-for-peek")
+
+
+# ---------- CONFIG (your exact constants) ----------
+
+NEB_CORR = 18.0
+FORWARD_CORR = 9.0
+
+MIN_PRIMER_LEN = 15
+MAX_COMBINED = 60
+MAX_TM_DIFF = 5.0
+
+TARGET_TM = 68.0
+
+NEB_ANNEAL_OFFSET = 3
+
+Q5_NA = 50
+Q5_MG = 2
+Q5_dNTP = 0.2
+
+PRIMER_CONC = 500e-9
+
+
+# ---------- VALIDATION HELPERS ----------
+
+def validate_dna_sequence(sequence):
+    """Validate DNA sequence input"""
+    if not sequence:
+        return False, "Please enter a DNA sequence"
+    
+    valid_bases = set('ATCG')
+    sequence_bases = set(sequence.upper())
+    
+    if not sequence_bases.issubset(valid_bases):
+        invalid_bases = sequence_bases - valid_bases
+        return False, f"Invalid characters found: {', '.join(invalid_bases)}. Only A, T, C, G are allowed."
+    
+    return True, "Valid DNA sequence"
+
+
+def tm_nn_neb(primer):
+    """Nearest-neighbor Tm + empirical NEB offset"""
+    if not primer:
+        return 0.0, 0.0
+    try:
+        tm_raw = mt.Tm_NN(primer, nn_table=mt.DNA_NN4)
+    except:
+        tm_raw = 0.0
+    tm_corr = tm_raw + NEB_CORR
+    gc = 100.0 * (primer.count("G") + primer.count("C")) / len(primer)
+    return round(tm_corr, 1), round(gc, 1)
+
+
+def calculate_tm(seq):
+    """Return corrected Tm only"""
+    return tm_nn_neb(seq)[0]
+
+
+def calculate_gc_content(seq):
+    """Calculate GC content percentage"""
+    gc_count = seq.count('G') + seq.count('C')
+    return round((gc_count / len(seq)) * 100, 1) if seq else 0
+
+
+def reverse_complement(seq):
+    """Get reverse complement of DNA sequence"""
+    complement = {'A': 'T', 'T': 'A', 'G': 'C', 'C': 'G'}
+    return ''.join(complement[base] for base in reversed(seq))
+
+
+# ---------- PRIMER OPTIMIZER (unchanged) ----------
+
+def design_primer_pair(avail_forward, avail_reverse_rc, site_prefix=""):
+    """Primer pair optimizer ensuring balanced Tm within 5°C"""
+    best = None
+    max_f = min(len(avail_forward)+len(site_prefix), MAX_COMBINED - MIN_PRIMER_LEN)
+    
+    for f_len in range(MIN_PRIMER_LEN, max_f+1):
+        f_take = max(0, f_len - len(site_prefix))
+        f_primer = (site_prefix + avail_forward[:f_take])[:f_len]
+        f_tm_raw, f_gc = tm_nn_neb(f_primer)
+        f_tm = f_tm_raw + FORWARD_CORR
+        
+        max_r = min(len(avail_reverse_rc), MAX_COMBINED - len(f_primer))
+        if max_r < MIN_PRIMER_LEN:
+            continue
+            
+        for r_len in range(MIN_PRIMER_LEN, max_r+1):
+            r_primer = avail_reverse_rc[:r_len]
+            r_tm, r_gc = tm_nn_neb(r_primer)
+            
+            tm_diff = abs(f_tm - r_tm)
+            if tm_diff > MAX_TM_DIFF:
+                continue
+                
+            avg_tm = (f_tm + r_tm)/2
+            combined_len = len(f_primer)+len(r_primer)
+            
+            recommended_anneal = avg_tm + NEB_ANNEAL_OFFSET
+            if recommended_anneal < 55.0:
+                continue
+            
+            score = (tm_diff, abs(avg_tm - TARGET_TM), combined_len)
+            
+            if best is None or score < best["score"]:
+                best = {
+                    "forward_primer": f_primer,
+                    "reverse_primer": r_primer,
+                    "f_tm": round(f_tm,1),
+                    "r_tm": r_tm,
+                    "f_gc": f_gc,
+                    "r_gc": r_gc,
+                    "avg_tm": round(avg_tm,1),
+                    "tm_diff": round(tm_diff,1),
+                    "recommended_anneal": int(round(recommended_anneal)),
+                    "score": score
+                }
+    return best
+
+
+
+# ---------- AMINO ACID TO DNA (your existing helper) ----------
+
+def aa_to_dna(aa_seq):
+    table = {'A':'GCT','R':'CGT','N':'AAT','D':'GAT','C':'TGT',
+             'Q':'CAA','E':'GAA','G':'GGT','H':'CAT','I':'ATT',
+             'L':'TTA','K':'AAA','M':'ATG','F':'TTT','P':'CCT',
+             'S':'TCT','T':'ACT','W':'TGG','Y':'TAT','V':'GTT','*':'TAA'}
+    dna = ""
+    for aa in aa_seq:
+        if aa not in table:
+            raise ValueError(f"Invalid AA: {aa}")
+        dna += table[aa]
+    return dna
+
+
+
+# ---------- EXISTING PRIMER DESIGN FUNCTIONS (unchanged) ----------
+
+def design_enzyme_primers(dna, position, enzyme_name, enzyme_site):
+    primers = design_primer_pair(dna[position:position + MAX_COMBINED], 
+                               reverse_complement(dna[max(0, position - MAX_COMBINED):position]),
+                               site_prefix=enzyme_site)
+    
+    if primers:
+        return {
+            'enzyme_name': enzyme_name,
+            'forward_primer': primers['forward_primer'],
+            'reverse_primer': primers['reverse_primer'],
+            'f_tm': primers['f_tm'],
+            'r_tm': primers['r_tm'],
+            'f_gc': primers['f_gc'],
+            'r_gc': primers['r_gc'],
+            'avg_tm': primers['avg_tm'],
+            'recommended_anneal': primers['recommended_anneal'],
+            'insertion_point': f"Position {position}"
+        }
+    return None
+
+
+def design_insertion_primers(dna, position, aa_sequence):
+    insert_nt = aa_to_dna(aa_sequence)
+    primers = design_primer_pair(dna[position:position + MAX_COMBINED],
+                               reverse_complement(dna[max(0, position - MAX_COMBINED):position]),
+                               site_prefix=insert_nt)
+    
+    if primers:
+        left_arm = dna[max(0, position - 20):position]
+        right_arm = dna[position:position + 20]
+        return {
+            'left_arm': left_arm,
+            'insert_nt': insert_nt,
+            'right_arm': right_arm,
+            'forward_primer': primers['forward_primer'],
+            'reverse_primer': primers['reverse_primer'],
+            'f_tm': primers['f_tm'],
+            'r_tm': primers['r_tm'],
+            'f_gc': primers['f_gc'],
+            'r_gc': primers['r_gc'],
+            'avg_tm': primers['avg_tm'],
+            'recommended_anneal': primers['recommended_anneal']
+        }
+    return None
+
+
+
+# ---------- NEW CODE: SILENT MUTATION PRIMER DESIGN (SDM) ----------
+
+def design_sdm_primers(plasmid_sequence, original_subseq, mutated_subseq, position, enzyme_name=None):
+    """
+    Internal substitution primer design for SILENT mutations using SDM logic.
+    """
+
+    dna = plasmid_sequence.upper()
+    original_subseq = original_subseq.upper()
+    mutated_subseq = mutated_subseq.upper()
+
+    if len(original_subseq) != len(mutated_subseq):
+        raise ValueError("Silent SDM substitutions must be same length")
+
+    pos = position - 1
+
+    if dna[pos:pos + len(original_subseq)] != original_subseq:
+        raise ValueError("Original subsequence does not match plasmid at given position")
+
+    mutated_plasmid = dna[:pos] + mutated_subseq + dna[pos + len(original_subseq):]
+
+    avail_fwd = mutated_plasmid[pos + len(mutated_subseq):pos + len(mutated_subseq) + MAX_COMBINED]
+    avail_rev = mutated_plasmid[max(0, pos - MAX_COMBINED):pos]
+
+    avail_rev_rc = reverse_complement(avail_rev)
+
+    pair = design_primer_pair(avail_fwd, avail_rev_rc, site_prefix=mutated_subseq)
+
+    if pair is None:
+        return None
+
+    label = f"SDM_for_{enzyme_name}" if enzyme_name else "Silent_Substitution"
+
+    return {
+        "enzyme_name": label,
+        "forward_primer": pair["forward_primer"],
+        "reverse_primer": pair["reverse_primer"],
+        "length_fwd": len(pair["forward_primer"]),
+        "length_rev": len(pair["reverse_primer"]),
+        "tm_fwd": pair["f_tm"],
+        "tm_rev": pair["r_tm"],
+        "avg_tm": pair["avg_tm"],
+        "tm_diff": pair["tm_diff"],
+        "recommended_anneal": pair["recommended_anneal"],
+        "mutation_region": f"Position {position}: {original_subseq} → {mutated_subseq}"
+    }
+
+
+
+# ---------- NEW ROUTE TO SUPPORT SDM PRIMER DESIGN ----------
+
+@app.route('/sdm-primer-design', methods=['POST'])
+def sdm_primer_design():
+
+    data = request.json
+
+    dna = data.get("dna", "").strip().upper()
+    pos = int(data.get("position", 0))
+    original = data.get("original_nt", "")
+    replacement = data.get("replacement_nt", "")
+    enzyme = data.get("enzyme_name", None)
+
+    primers = design_sdm_primers(
+        dna,
+        original,
+        replacement,
+        pos,
+        enzyme_name=enzyme
+    )
+
+    if primers is None:
+        return jsonify({"error": "Could not design SDM primers with current constraints"}), 400
+
+    return jsonify(primers)
+
+
+
+# ---------- EXISTING ROUTES (unchanged) ----------
+
+@app.route('/')
+def index():
+    return redirect('/silent-mutations')
+
+
+@app.route('/silent-mutations', methods=['GET', 'POST'])
+def silent_mutations():
+    if request.method == 'GET':
+        return render_template('silent_mutations.html')
+    return "Use POST interface"
+
+
+@app.route('/primer-design', methods=['GET', 'POST'])
+def primer_design():
+    if request.method == 'GET':
+        available_enzymes = {}
+        for enzyme in CommOnly:
+            site = str(enzyme.site)
+            if 'N' not in site and len(site) <= 8:
+                available_enzymes[enzyme.__name__] = site
+        return render_template('primer_design.html', available_enzymes=available_enzymes)
+    return "Use POST interface"
+
+
+
+@app.route('/download-csv')
+def download_csv():
+    return "CSV download not yet implemented"
+
+
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=5000, debug=True)

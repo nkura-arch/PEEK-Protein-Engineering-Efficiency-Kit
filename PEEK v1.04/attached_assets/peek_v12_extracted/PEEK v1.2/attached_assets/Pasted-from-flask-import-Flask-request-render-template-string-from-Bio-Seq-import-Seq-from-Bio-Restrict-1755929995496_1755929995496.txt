@@ -1,0 +1,218 @@
+from flask import Flask, request, render_template_string
+from Bio.Seq import Seq
+from Bio.Restriction import AllEnzymes
+from Bio.SeqUtils import MeltingTemp as mt
+
+app = Flask(__name__)
+
+# Build enzyme dict {name: recognition_site}
+neb_enzymes = {}
+for enz in AllEnzymes:
+    if enz.site:
+        neb_enzymes[enz.__name__] = enz.site.upper()
+
+
+def calc_tm_q5(primer):
+    """Q5-corrected Tm using SantaLucia NN thermodynamics."""
+    if not primer:
+        return 0.0, 0.0
+    gc = primer.count("G") + primer.count("C")
+    gc_percent = 100.0 * gc / len(primer)
+
+    tm = mt.Tm_NN(
+        primer,
+        nn_table=mt.DNA_NN4,  # SantaLucia params
+        Na=50,
+        Mg=2,
+        dNTPs=0.2,
+        dnac1=0.5e-6,
+        dnac2=0.5e-6
+    )
+    return round(tm, 1), round(gc_percent, 1)
+
+
+def design_balanced_primers(forward_seq, reverse_seq_rc, min_len=15, max_total=60, max_diff=5):
+    """
+    Extend forward and reverse primers until Tm difference <= max_diff
+    and combined length <= max_total. Return best pair.
+    """
+    f_len = min_len
+    r_len = min_len
+
+    best = None
+    while f_len + r_len <= max_total and f_len <= len(forward_seq) and r_len <= len(reverse_seq_rc):
+        f_primer = forward_seq[:f_len]
+        r_primer = reverse_seq_rc[:r_len]
+
+        f_tm, f_gc = calc_tm_q5(f_primer)
+        r_tm, r_gc = calc_tm_q5(r_primer)
+
+        diff = abs(f_tm - r_tm)
+        if diff <= max_diff:
+            avg_tm = (f_tm + r_tm) / 2
+            best = {
+                "f_primer": f_primer, "f_tm": f_tm, "f_gc": f_gc,
+                "r_primer": r_primer, "r_tm": r_tm, "r_gc": r_gc,
+                "avg_tm": round(avg_tm, 1),
+                "anneal": int(avg_tm - 3)
+            }
+            break
+
+        # Extend whichever side is cooler until balance is reached or max length
+        if f_tm < r_tm:
+            f_len += 1
+        else:
+            r_len += 1
+
+    return best
+
+
+def aa_to_dna(aa_seq):
+    codon_table_std = {
+        'A': 'GCT', 'R': 'CGT', 'N': 'AAT', 'D': 'GAT', 'C': 'TGT',
+        'Q': 'CAA', 'E': 'GAA', 'G': 'GGT', 'H': 'CAT', 'I': 'ATT',
+        'L': 'TTA', 'K': 'AAA', 'M': 'ATG', 'F': 'TTT', 'P': 'CCT',
+        'S': 'TCT', 'T': 'ACT', 'W': 'TGG', 'Y': 'TAT', 'V': 'GTT',
+        '*': 'TAA'
+    }
+    dna_seq = ""
+    for aa in aa_seq:
+        if aa in codon_table_std:
+            dna_seq += codon_table_std[aa]
+        else:
+            raise ValueError(f"Invalid amino acid: {aa}")
+    return dna_seq
+
+
+@app.route("/", methods=["GET", "POST"])
+def index():
+    result_html = ""
+    dna = ""
+    pos = ""
+    mode = "enzyme"
+    enzyme_name = ""
+
+    if request.method == "POST":
+        mode = request.form.get("mode")
+        dna = request.form.get("dna", "").upper().strip()
+        pos_raw = request.form.get("pos")
+        try:
+            pos = int(pos_raw)
+        except:
+            pos = None
+
+        if mode == "enzyme":
+            enzymes = {n: s for n, s in neb_enzymes.items() if s not in dna}
+            enzyme_name = request.form.get("enzyme_name")
+            if not dna or not pos or pos < 1 or pos > len(dna):
+                result_html = "<p style='color:red;'>Invalid DNA sequence or insertion position.</p>"
+            elif enzyme_name not in enzymes:
+                result_html = "<p style='color:red;'>Invalid or missing enzyme selection.</p>"
+            else:
+                site = enzymes[enzyme_name]
+                cut_i = pos - 1
+                mod = dna[:cut_i] + site + dna[cut_i:]
+
+                # Regions for primers
+                f_start = cut_i + len(site)
+                f_seq = mod[f_start:f_start+60]
+                r_end = cut_i
+                r_seq = mod[max(0, r_end - 60):r_end]
+                r_seq_rc = str(Seq(r_seq).reverse_complement())
+
+                primers = design_balanced_primers(f_seq, r_seq_rc)
+                if primers:
+                    copy_text = f"between bases {pos} and {pos+1}"
+                    copy_text_js = copy_text.replace("'", "\\'")
+                    result_html = f"""
+                    <h3>Designed Primers</h3>
+                    <div><b>Forward Primer (+{enzyme_name} site):</b> {site + primers['f_primer']}</div>
+                    <div>Length: {len(site + primers['f_primer'])} | GC%: {primers['f_gc']}% | Tm: {primers['f_tm']}°C</div>
+                    <div><b>Reverse Primer:</b> {primers['r_primer']}</div>
+                    <div>Length: {len(primers['r_primer'])} | GC%: {primers['r_gc']}% | Tm: {primers['r_tm']}°C</div>
+                    <div><b>Average Tm:</b> {primers['avg_tm']}°C</div>
+                    <div><b>Recommended annealing temperature:</b> {primers['anneal']}°C</div>
+                    """
+                else:
+                    result_html = "<p style='color:red;'>Could not design balanced primers under constraints.</p>"
+
+        elif mode == "insert":
+            aa_seq = request.form.get("aa_seq", "").strip().upper()
+            if not dna or not pos or pos < 1 or pos > len(dna):
+                result_html = "<p style='color:red;'>Invalid DNA sequence or insertion position.</p>"
+            else:
+                try:
+                    insert_nt = aa_to_dna(aa_seq)
+                except Exception as e:
+                    result_html = f"<p style='color:red;'>Error: {e}</p>"
+                    insert_nt = None
+
+                if insert_nt:
+                    cut_i = pos - 1
+                    modified_dna = dna[:cut_i] + insert_nt + dna[cut_i:]
+
+                    # Primer design regions
+                    f_start = cut_i + len(insert_nt)
+                    f_seq = modified_dna[f_start:f_start + 60]
+                    r_end = cut_i
+                    r_seq = modified_dna[max(0, r_end - 60):r_end]
+                    r_seq_rc = str(Seq(r_seq).reverse_complement())
+
+                    primers = design_balanced_primers(f_seq, r_seq_rc)
+                    if primers:
+                        result_html = f"""
+                        <h3>Designed Primers</h3>
+                        <div><b>Forward Primer (right of insert):</b> {primers['f_primer']}</div>
+                        <div>Length: {len(primers['f_primer'])} | GC%: {primers['f_gc']}% | Tm: {primers['f_tm']}°C</div>
+                        <div><b>Reverse Primer (left of insert):</b> {primers['r_primer']}</div>
+                        <div>Length: {len(primers['r_primer'])} | GC%: {primers['r_gc']}% | Tm: {primers['r_tm']}°C</div>
+                        <div><b>Average Tm:</b> {primers['avg_tm']}°C</div>
+                        <div><b>Recommended annealing temperature:</b> {primers['anneal']}°C</div>
+                        """
+                    else:
+                        result_html = "<p style='color:red;'>Could not design balanced primers under constraints.</p>"
+
+    # Simple form for testing
+    html = f"""
+    <html><head><title>Primer Designer</title>
+    <style>
+      .muted {{ color: #666; font-size: 0.8em; }}
+      .mono {{ font-family: monospace; background: #f0f0f0; padding: 2px 6px; display: inline-block; }}
+    </style>
+    </head><body>
+    <h1>Primer Designer</h1>
+    <form method="post">
+      <label><input type="radio" name="mode" value="enzyme" {'checked' if mode == 'enzyme' else ''}> Enzyme Insertion</label>
+      <label><input type="radio" name="mode" value="insert" {'checked' if mode == 'insert' else ''}> Insert Amino Acids</label><br><br>
+      DNA sequence:<br><textarea name="dna" rows="4" cols="80">{dna}</textarea><br><br>
+      Insertion position (1-based): <input type="number" name="pos" value="{pos}"><br><br>
+    """
+
+    if mode == "enzyme":
+        enzymes = {n: s for n, s in neb_enzymes.items() if s not in dna}
+        options = "\n".join([f'<option value="{n}" {"selected" if n == enzyme_name else ""}>{n} ({s})</option>' for n,s in sorted(enzymes.items())])
+        html += f"""
+        Select enzyme:<br>
+        <select name="enzyme_name" required>
+        {options}
+        </select><br><br>
+        """
+    else:
+        html += """
+        Amino acid sequence to insert:<br>
+        <textarea name="aa_seq" rows="3" cols="80"></textarea><br><br>
+        """
+
+    html += """
+      <input type="submit" value="Design Primers">
+    </form>
+    <hr>
+    """ + result_html + """
+    </body></html>
+    """
+
+    return render_template_string(html)
+
+
+if __name__ == "__main__":
+    app.run(debug=True)

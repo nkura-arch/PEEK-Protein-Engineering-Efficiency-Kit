@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}Sign in - PEEK{% endblock %}
+
+{% block heading %}<section class="tool-heading" aria-labelledby="page-title"><h1 id="page-title">Sign in</h1><p>Save your primers and results, and share them with collaborators.</p></section>{% endblock %}
+
+{% block content %}
+<div class="card auth-card">
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('auth.login') }}" data-peek-nopersist>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="next" value="{{ next }}">
+            <div class="mb-3">
+                <label class="form-label" for="email">Email</label>
+                <input type="email" class="form-control" id="email" name="email" value="{{ email }}" autocomplete="email" required autofocus>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="password">Password</label>
+                <input type="password" class="form-control" id="password" name="password" autocomplete="current-password" required>
+            </div>
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" id="remember" name="remember" checked>
+                <label class="form-check-label" for="remember">Keep me signed in</label>
+            </div>
+            <button type="submit" class="btn btn-primary w-100">Sign in</button>
+        </form>
+        <p class="text-center mt-3 mb-2"><a href="{{ url_for('auth.forgot_password') }}">Forgot your password?</a></p>
+        <p class="text-center mb-0">
+            New to PEEK?
+            <a href="{{ url_for('auth.register', next=next) if next else url_for('auth.register') }}">Create an account</a>
+        </p>
+    </div>
+</div>
+{% endblock %}

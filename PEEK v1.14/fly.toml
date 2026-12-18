@@ -1,0 +1,41 @@
+# fly.toml app configuration file generated for peek-host on 2026-10-24T19:15:37-05:00
+#
+# See https://fly.io/docs/reference/configuration/ for information about how to use this file.
+#
+
+app = 'peek-host'
+# Moved from Chicago (ord) to Ashburn, Virginia (iad) on 2026-12-17: Fly is closing ord.
+primary_region = 'iad'
+
+[build]
+[env]
+  PORT = '8080'
+  # Accounts, saved work and history live in a SQLite file on the volume below.
+  PEEK_DATA_DIR = '/data'
+  PEEK_HTTPS = '1'
+  PEEK_BASE_URL = 'https://peekbiology.com'
+
+# Storage that survives deploys. The volume peek_data already exists in iad
+# and is attached to the machine.
+[mounts]
+  source = 'peek_data'
+  destination = '/data'
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = 'off'
+  auto_start_machines = true
+  min_machines_running = 1
+  processes = ['app']
+
+  [http_service.concurrency]
+    type = 'requests'
+    hard_limit = 100
+    soft_limit = 50
+
+[[vm]]
+  memory = '2gb'
+  cpu_kind = 'shared'
+  cpus = 2
+  memory_mb = 2048

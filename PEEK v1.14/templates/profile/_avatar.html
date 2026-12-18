@@ -1,0 +1,5 @@
+{# One avatar circle: the person's photo if they added one, otherwise their initials. #}
+{% macro avatar(person, extra='') -%}
+{%- set photo = peek_avatar_url(person) -%}
+<span class="profile-avatar {{ extra }}{% if photo %} has-photo{% endif %}" style="--avatar-hue: {{ peek_avatar_hue(person) }}" aria-hidden="true">{% if photo %}<img src="{{ photo }}" alt="" loading="lazy">{% else %}{{ peek_initials(person.name) }}{% endif %}</span>
+{%- endmacro %}

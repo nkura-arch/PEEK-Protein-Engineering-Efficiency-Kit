@@ -1,0 +1,80 @@
+Integrate this Tm code in all places
+
+from Bio.Seq import Seq
+from Bio.SeqUtils import MeltingTemp as mt
+
+==========================
+Q5 / NEB CONDITIONS
+==========================
+Q5_NA = 50 # mM monovalent
+Q5_MG = 2.0 # mM Mg++
+Q5_dNTP = 0.2 # mM dNTP
+PRIMER_CONC = 500e-9 # 500 nM
+
+NEB_EMPIRICAL_OFFSET = 18.0 # tuned to NEB calculator behavior
+
+==========================
+CORE TM CALCULATOR
+==========================
+def tm_nn_q5(seq):
+"""
+NEB-style nearest-neighbor Tm for Q5
+Uses only the annealing sequence
+"""
+if not seq or len(seq) < 10:
+return 0.0
+
+try:
+    tm_raw = mt.Tm_NN(
+        seq,
+        nn_table=mt.DNA_NN4,
+        Na=Q5_NA,
+        Mg=Q5_MG,
+        dNTPs=Q5_dNTP,
+        dnac1=PRIMER_CONC,
+        dnac2=PRIMER_CONC
+    )
+except Exception:
+    tm_raw = 0.0
+return round(tm_raw + NEB_EMPIRICAL_OFFSET, 1)
+def gc_percent(seq):
+return round(100.0 * (seq.count("G") + seq.count("C")) / len(seq), 1)
+
+==========================
+NEB ANNEALING RULE
+==========================
+def neb_annealing_temp(tm_fwd, tm_rev):
+"""
+NEB Q5 rule:
+Ta = Tm_lower + 1°C
+"""
+return round(min(tm_fwd, tm_rev) + 1.0, 1)
+
+==========================
+PRIMER TM WRAPPER
+==========================
+def evaluate_primer(primer_seq, annealing_len=None):
+"""
+Evaluate primer Tm correctly.
+If annealing_len is provided, only the 3' annealing region is used.
+"""
+if annealing_len:
+anneal_seq = primer_seq[-annealing_len:]
+else:
+anneal_seq = primer_seq
+
+return {
+    "annealing_seq": anneal_seq,
+    "length": len(primer_seq),
+    "anneal_len": len(anneal_seq),
+    "tm": tm_nn_q5(anneal_seq),
+    "gc": gc_percent(anneal_seq)
+}
+incorperate this as the Tm calculator for all pages
+
+Integrate this Tm code in all places rever to how it was before this
+
+Choose a checkpoint to roll back to
+You asked to revert the Tm code changes back to the previous version. You can view your checkpoints to restore the code to how it was before the recent Tm calculator changes. Learn more about rollbacks
+Agent encountered an error while running, we are investigating the issue.
+

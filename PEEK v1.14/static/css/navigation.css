@@ -1,0 +1,187 @@
+/* Desktop navigation has a reserved rail so the toggle never covers content. */
+html[data-navigation-open] {
+  --tools-width: min(248px, calc(100vw - 48px));
+  --tools-rail: 44px;
+  --tools-duration: 260ms;
+  --tools-easing: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-navigation-open] .app-frame {
+  margin-left: 0;
+}
+
+html[data-navigation-open] .workspace-nav {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: var(--tools-width);
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 28px 16px 24px;
+  overflow-y: auto;
+  z-index: 1040;
+  background: var(--surface-panel, #10243a);
+  border-right: 1px solid var(--line-subtle, #3e6180);
+  box-shadow: 12px 0 32px #0004;
+  transform: translateX(-100%);
+  visibility: hidden;
+  transition:
+    transform var(--tools-duration) var(--tools-easing),
+    visibility 0s var(--tools-duration);
+}
+
+html[data-navigation-open='true'] .workspace-nav {
+  transform: translateX(0);
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.navigation-toggle[hidden],
+.navigation-close[hidden] {
+  display: none;
+}
+
+html[data-navigation-open] .workspace-nav .tool-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 0;
+}
+
+html[data-navigation-open] .workspace-nav .tool-link {
+  flex: none;
+  justify-content: flex-start;
+  padding: 12px;
+  min-height: 48px;
+  border-radius: 2px;
+}
+
+html[data-navigation-open] .workspace-nav .nav-section-label {
+  display: block;
+  padding: 40px 12px 16px;
+}
+
+html[data-navigation-open] .workspace-nav .nav-bottom {
+  display: block;
+  margin-top: auto;
+}
+
+.workspace-location {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  min-width: 0;
+}
+
+.navigation-toggle,
+.navigation-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line-control, #7fa4c5);
+  border-radius: 2px;
+  background: var(--surface-raised, #18334e);
+  color: var(--text-primary, #f0f6fd);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.navigation-toggle {
+  min-width: 124px;
+  min-height: 44px;
+  padding: 8px 12px;
+  writing-mode: horizontal-tb;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.navigation-toggle svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.navigation-close {
+  position: absolute;
+  right: 8px;
+  top: 16px;
+  width: 44px;
+  padding: 8px;
+  border-color: transparent;
+  background: transparent;
+}
+
+.navigation-toggle:hover,
+.navigation-close:hover {
+  background: var(--surface-hover, #1d3b58);
+  border-color: var(--accent, #9accf4);
+}
+
+.navigation-toggle:focus-visible,
+.navigation-close:focus-visible {
+  outline: 2px solid #a6d9ff;
+  outline-offset: 3px;
+}
+
+.navigation-toggle[aria-expanded='false'] .navigation-arrow {
+  transform: translateX(29px) scaleX(-1);
+}
+
+.current-tool {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 992px) {
+  html[data-navigation-open] .app-frame {
+    margin-left: var(--tools-rail);
+    transition: margin-left var(--tools-duration) var(--tools-easing);
+  }
+
+  html[data-navigation-open='true'] .app-frame {
+    margin-left: calc(var(--tools-width) + var(--tools-rail));
+  }
+
+  .navigation-toggle {
+    position: fixed;
+    left: 0;
+    top: 50%;
+    width: var(--tools-rail);
+    min-width: var(--tools-rail);
+    min-height: 138px;
+    padding: 14px 8px;
+    writing-mode: vertical-rl;
+    transform: translateY(-50%);
+    z-index: 1041;
+    border-left: 0;
+    border-radius: 0 2px 2px 0;
+    transition: transform var(--tools-duration) var(--tools-easing);
+  }
+
+  html[data-navigation-open='true'] .navigation-toggle {
+    transform: translateX(var(--tools-width)) translateY(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-navigation-open] .app-frame,
+  html[data-navigation-open] .workspace-nav,
+  .navigation-toggle {
+    transition: none;
+  }
+}
+
+@media (max-width: 699px) {
+  .workspace-location {
+    gap: 12px;
+  }
+}

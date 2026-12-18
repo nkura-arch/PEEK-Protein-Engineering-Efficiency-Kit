@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}Account - PEEK{% endblock %}
+
+{% block heading %}<section class="tool-heading" aria-labelledby="page-title"><h1 id="page-title">Account</h1><p>{{ current_user.email }} · member since {{ current_user.created_at.strftime('%b %Y') }}</p></section>{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-6 mx-auto">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h2 class="card-title mb-0">Profile</h2>
+            </div>
+            <div class="card-body">
+                <p class="mb-3">Your name, role, lab and bio are on your profile.</p>
+                <a class="btn btn-outline-primary" href="{{ url_for('profiles.mine', edit=1) }}">Edit profile</a>
+            </div>
+        </div>
+
+        <div class="card mb-4" id="password">
+            <div class="card-header">
+                <h2 class="card-title mb-0">Change password</h2>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('auth.account') }}" data-peek-nopersist>
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="password">
+                    <div class="mb-3">
+                        <label class="form-label" for="current_password">Current password</label>
+                        <input type="password" class="form-control" id="current_password" name="current_password" autocomplete="current-password" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="new_password">New password</label>
+                        <input type="password" class="form-control" id="new_password" name="new_password" minlength="8" autocomplete="new-password" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="confirm">Confirm new password</label>
+                        <input type="password" class="form-control" id="confirm" name="confirm" minlength="8" autocomplete="new-password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Change password</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title mb-0">Forgot your current password?</h2>
+            </div>
+            <div class="card-body">
+                <p class="mb-3">We can email a reset link to {{ current_user.email }}. The link works for 60 minutes.</p>
+                <form method="POST" action="{{ url_for('auth.forgot_password') }}" data-peek-nopersist>
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="email" value="{{ current_user.email }}">
+                    <button type="submit" class="btn btn-outline-primary">Email me a reset link</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

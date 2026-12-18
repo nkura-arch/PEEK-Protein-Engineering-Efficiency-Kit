@@ -1,0 +1,79 @@
+PEEK V13 validation / November 15, 2026
+
+Final upload validation: no regressions found in the tested original scientific workflows.
+All listed suites were rerun against the final V13 source on November 15, 2026.
+
+Source comparison
+Baseline: PEEK-Host commit 4f75bc0 (V12), with scientific-file hashes also checked
+against the saved V10 audit. Seven Python files, original main.js, requirements,
+Dockerfile, fly.toml and Procfile are byte-identical. app.py matches the baseline
+except for index() and home(), which render the new home.html, and a final newline.
+No calculations, scientific functions or tool endpoints changed. Fourteen inline
+script/data blocks match after the approved displayed-punctuation normalization.
+
+44 original route comparisons passed
+The two entry routes intentionally changed to dedicated Home rendering and are
+checked separately. All remaining GET/POST comparison cases match the baseline
+in status, rendered context and original form/control contracts. Positive cases
+require results. Coverage includes both silent-mutation host tables and scoring
+off, enzyme insertion, AA/DNA insertion, optional enzyme and ligation calculations,
+amplification/deletion, edge/tolerant placement, gel presets, verification, SDM,
+all visualizer modes and invalid/missing inputs.
+
+Home checks passed in Chrome, Edge, Firefox and Playwright WebKit
+Both / and /home render a form-free directory of six original capabilities.
+Home links open the intended primer modes and preserve the DNA input. Tool pages
+have compact headings with no hero. The new molecular artwork loads locally;
+no mountain, hand or floating DNA element is rendered. No horizontal page overflow
+was found at 320, 390, 820, 1024 or 1440 pixels. The Tools drawer works after
+scrolling and reduced-motion preferences are respected. No page JavaScript errors.
+Desktop and phone screenshots were visually reviewed.
+
+Detailed Chrome feature checks passed
+Examples, clear/reload, DNA validation, result-table toggling, CSV download,
+clipboard arguments, row SDM action, quick transfers, scoring/host persistence,
+help modal, owned-enzyme filtering, verification shortcut, motif selection,
+optional enzyme, DNA insertion, indels, gels, supplied primers, maps, red reverse
+annotations, restored results and phone library insertion/search.
+
+Typography update
+Chrome, Edge, Firefox and WebKit checked all five main pages at 360, 820 and
+1440 pixels. Visible headings use Playfair Display; DNA inputs and library
+sequences retain monospace. The mutation-library title uses the shared heading
+style. No page overflow or uncaught JavaScript errors were found. Evidence:
+typography-validation.json. Desktop and phone typography were visually reviewed.
+
+Final footer check
+All six footer tool URLs match Home's tool directory. At 360, 820 and 1440 pixels
+there is no horizontal overflow. The PEEK wordmark remains left-aligned and is
+vertically centered beside the links at desktop width. Evidence:
+footer-validation.json; final-footer screenshots were visually reviewed.
+
+Contact update
+All five pages render the shared contact mailto link. About includes each direct
+MICDS email under the matching profile and a Contact PEEK button. Rendered About
+was checked in the browser. Porkbun's Current Forwards table confirms two rules
+for contact@peekbiology.com, one per recipient. No test message was sent and
+end-to-end email delivery is not yet confirmed. Contact changes affect templates
+and presentation CSS only; scientific forms and backend are unchanged.
+The Home footer's Contact PEEK button is included in this final package. Its
+address and the two profile email links were verified. At 320, 360, 390, 700,
+820, 1024 and 1440 pixels, the button stays within the page and does not overlap
+the kit name. Final desktop and phone footer screenshots were visually reviewed.
+Evidence: contact-release-validation.json.
+
+Package checks
+Final ZIP integrity, source-file equality and safe entry paths are verified.
+A fresh extraction is imported in a separate Python process. Both Home routes,
+four tool/info pages, linked local assets and successful silent-mutation and
+primer submissions are checked. Reports: release-audit.json, home-validation.json,
+release-ui-v13.json and release-zip-validation.json in PEEK-V13-review.
+
+Limits
+Local Python 3.12.14, Flask 3.1.3, Biopython 1.88, pandas 3.1.0, ViennaRNA 2.7.2.
+The unchanged production Dockerfile uses Python 3.11. Docker is not installed
+on this computer, so a local production-container build was unavailable. The production container
+and live host were not tested. WebKit is not a physical Safari device. Clipboard
+arguments were captured without altering the user's clipboard. Tests cover the
+listed cases, not every possible input. Existing V10 CSV preview-row export and
+clear-fields/result persistence semantics were retained. V13 is not deployed.

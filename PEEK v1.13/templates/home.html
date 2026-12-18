@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}PEEK | Protein Engineering Efficiency Kit{% endblock %}
+{% block content %}
+<section id="tools" class="home-tools" aria-labelledby="toolsTitle">
+  <div class="home-section-heading"><h2 id="toolsTitle">Choose your tool.</h2><p>Start with a sequence. Pick the task you need.</p></div>
+  <div class="home-tool-grid">
+    <a class="home-tool" href="{{ url_for('silent_mutations') }}"><h3>Silent mutations</h3><p>Introduce restriction sites through synonymous changes that preserve the protein sequence.</p><span>Find mutations <span aria-hidden="true">↗</span></span></a>
+    <a class="home-tool" href="{{ url_for('primer_design', mode='enzyme') }}"><h3>Enzyme insertion</h3><p>Design primers that introduce a restriction enzyme recognition site at your chosen position.</p><span>Design insertion primers <span aria-hidden="true">↗</span></span></a>
+    <a class="home-tool" href="{{ url_for('primer_design', mode='insert') }}"><h3>Amino acid insertion</h3><p>Insert a peptide, tag or DNA sequence with primers and homology arms.</p><span>Plan an insertion <span aria-hidden="true">↗</span></span></a>
+    <a class="home-tool" href="{{ url_for('primer_design', mode='amplify') }}"><h3>Indels &amp; amplification</h3><p>Amplify a target region or design a deletion with adjustable primer placement.</p><span>Design PCR primers <span aria-hidden="true">↗</span></span></a>
+    <a class="home-tool" href="{{ url_for('primer_design', mode='verify') }}"><h3>Insertion verification</h3><p>Design flanking primers to distinguish edited and unedited products on a gel.</p><span>Design verification primers <span aria-hidden="true">↗</span></span></a>
+    <a class="home-tool" href="{{ url_for('sequence_visualizer') }}"><h3>Sequence visualizer</h3><p>Map primers, inspect mutations and bring results from the other tools into one sequence view.</p><span>Open the visualizer <span aria-hidden="true">↗</span></span></a>
+  </div>
+</section>
+<section id="methods" class="home-science" aria-labelledby="scienceTitle"><div><h2 id="scienceTitle">The science behind PEEK.</h2><p>Read the methods, computational benchmarks and whole-plasmid sequencing validation.</p></div><a href="{{ preprint_url }}" target="_blank" rel="noopener noreferrer">PEEK preprint <span aria-hidden="true">↗</span></a></section>
+{% endblock %}

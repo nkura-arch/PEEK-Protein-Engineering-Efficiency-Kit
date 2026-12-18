@@ -1,0 +1,70 @@
+def design_enzyme_and_insert(dna, position, enzyme_name, enzyme_site, insert_seq, cut_offset=1, overhang_len=4):
+    """
+    Design SDM primers to insert a restriction enzyme site and create a double-stranded insert
+    for ligation of a user-defined sequence.
+    
+    Parameters:
+    dna         : Original plasmid sequence
+    position    : 1-based insertion position for the enzyme site
+    enzyme_name : Name of enzyme (for tracking)
+    enzyme_site : Recognition sequence of the enzyme
+    insert_seq  : Sequence to insert (KEVING etc.)
+    cut_offset  : Offset of cut from 5' end of enzyme site (for sticky ends)
+    overhang_len: Number of bases in sticky end
+    
+    Returns:
+    Dictionary with SDM primers info and double-stranded insert sequence.
+    """
+    
+    # --- SDM Primer Design ---
+    pos = position - 1  # convert to 0-based
+    insert_len = len(enzyme_site)
+    flank_len = max(10, (30 - insert_len) // 2)
+    
+    start = max(0, pos - flank_len)
+    end = min(len(dna), pos + flank_len)
+    left_flank = dna[start:pos]
+    right_flank = dna[pos:end]
+    
+    f_primer = left_flank + enzyme_site + right_flank
+    r_primer = reverse_complement(f_primer)
+    
+    tm_f, gc_f = tm_nn_neb(f_primer)
+    tm_r, gc_r = tm_nn_neb(r_primer)
+    avg_tm = (tm_f + tm_r)/2
+    recommended_anneal = int(round(avg_tm - 3))
+    
+    # --- Homology arms (optional for SDM synthesis) ---
+    arm_len = 20
+    left_arm = dna[max(0,pos-arm_len):pos]
+    right_arm = dna[pos:min(len(dna), pos+arm_len)]
+    homology_full = left_arm + enzyme_site + right_arm
+    
+    # --- Double-stranded insert for ligation ---
+    # Overhangs determined from cut_offset and overhang_len
+    top_overhang = insert_seq[:overhang_len]  # simplified: user can adjust
+    bottom_overhang = reverse_complement(top_overhang)
+    
+    top_strand = top_overhang + insert_seq + bottom_overhang
+    bottom_strand = reverse_complement(top_strand)
+    
+    return {
+        # SDM primers
+        'enzyme_name': enzyme_name,
+        'insert_nt': enzyme_site,
+        'left_arm': left_arm,
+        'right_arm': right_arm,
+        'homology_full': homology_full,
+        'f_primer': f_primer,
+        'r_primer': r_primer,
+        'f_tm': round(tm_f,1),
+        'r_tm': round(tm_r,1),
+        'f_gc': gc_f,
+        'r_gc': gc_r,
+        'avg_tm': round(avg_tm,1),
+        'recommended_anneal': recommended_anneal,
+        'insertion_point': f"Position {position} in sequence",
+        # Ligation insert
+        'insert_top': top_strand,
+        'insert_bottom': bottom_strand
+    }

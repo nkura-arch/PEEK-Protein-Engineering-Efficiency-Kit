@@ -1,0 +1,262 @@
+1. Algorithmic Codon Optimization with Explicit Scoring (No AI)
+Core Idea
+
+Instead of “AI predicts expression,” you:
+
+Score each silent variant using well-established quantitative biological metrics
+Then rank them.
+
+This is transparent, reproducible, and publishable.
+
+Step-by-Step Algorithm
+Step 1: Generate silent variants (existing PEEK logic)
+
+You already do this.
+
+For a codon window:
+
+Enumerate all synonymous codon substitutions
+
+Enforce:
+
+Amino acid preservation
+
+Max codon changes
+
+Optional restriction site introduction
+
+Result:
+
+variants = [seq1, seq2, seq3, ...]
+
+Step 2: Compute codon-usage score
+
+Use Codon Adaptation Index (CAI) or tRNA Adaptation Index (tAI).
+
+Why it works
+
+CAI correlates strongly with expression in many hosts
+
+It’s host-specific and widely accepted
+
+Algorithm
+
+Load host-specific codon usage table
+
+For each codon:
+
+weight = codon_frequency / max_frequency_for_aa
+
+
+CAI = geometric mean of weights
+
+Output
+cai_score ∈ [0,1]
+
+Step 3: Penalize rare codon clusters
+
+Even good CAI sequences fail if rare codons cluster.
+
+Algorithm
+
+Sliding window (e.g. 6 codons)
+
+Count codons below a rarity threshold
+
+Penalize clusters
+
+rare_penalty = number_of_clusters * cluster_weight
+
+Step 4: mRNA secondary structure penalty
+
+Use minimum free energy (ΔG) calculations.
+
+Why it works
+
+Stable hairpins near the ribosome slow translation
+
+Especially important near insertions or mutations
+
+Algorithm
+
+Use RNAfold (or ViennaRNA bindings)
+
+Compute ΔG in sliding windows
+
+Penalize overly stable structures
+
+structure_penalty = abs(min_deltaG) * weight
+
+Step 5: Minimal change penalty
+
+Prefer conservative edits.
+
+mutation_penalty = num_codon_changes * penalty_weight
+
+Step 6: Restriction site bonus (optional)
+site_bonus = +bonus if desired_site_present else 0
+
+Final Scoring Function
+score = (
+    w1 * CAI
+  - w2 * rare_penalty
+  - w3 * structure_penalty
+  - w4 * mutation_penalty
+  + w5 * site_bonus
+)
+
+
+All weights are user-tunable.
+
+Output
+
+Ranked list:
+
+Variant	CAI	ΔG penalty	Codon changes	Total score
+
+This is scientifically defensible and completely deterministic.
+
+Why this is genuinely novel
+
+Codon optimization tools usually rewrite entire genes
+
+PEEK optimizes local silent mutations
+
+No tool currently scores silent variants this deeply
+
+This alone is paper-worthy.
+
+2. Algorithmic Smart Functional Amino Acid Insertions
+Core Idea
+
+Instead of “AI predicts structure,” you:
+
+Use structural heuristics and empirical rules to score insertion safety
+
+This mirrors how experienced protein engineers think — but automated.
+
+Step-by-Step Algorithm
+Step 1: Determine insertion context
+
+For the target position:
+
+Compute:
+
+Secondary structure (helix / sheet / coil)
+
+Disorder prediction (IUPred)
+
+Conservation score (optional BLAST MSA)
+
+Classification:
+context = {
+  "structured": True/False,
+  "disordered": True/False,
+  "conserved": True/False
+}
+
+Step 2: Motif library (hard-coded, curated)
+
+Define a library:
+
+motifs = {
+  "his_tag": {
+    "sequence": "HHHHHH",
+    "requires_exposed": True,
+    "max_structured_context": False
+  },
+  "flex_linker": {
+    "sequence": "GGGGS",
+    "requires_disordered": True
+  },
+  "cleavage_site": {
+    "sequence": "ENLYFQG"
+  }
+}
+
+
+No AI needed.
+
+Step 3: Compatibility scoring
+
+For each motif:
+
+Penalize if:
+
+Inserted into structured region
+
+Inserted into conserved region
+
+Length exceeds tolerance
+
+compatibility_score = base_score
+if structured and motif.requires_disordered:
+    compatibility_score -= big_penalty
+if conserved:
+    compatibility_score -= conservation_penalty
+
+Step 4: Linker optimization (algorithmic)
+
+If linker requested:
+
+Generate variants:
+
+(GGGS)n
+
+(GSG)n
+
+Lengths 5–20 aa
+
+Score by:
+
+Flexibility (Gly/Ser fraction)
+
+Length penalty
+
+Structural disruption risk
+
+Step 5: Select best insertion
+
+Rank motifs by score.
+
+Step 6: DNA + primer generation
+
+This is where PEEK shines.
+
+For chosen insertion:
+
+Back-translate using host-preferred codons
+
+Design primers using your existing NEB-calibrated engine
+
+No AI.
+
+Output
+Insertion	Context	Risk	Score
+GGGGS	Disordered	Low	0.91
+His₆	Structured	Medium	0.62
+Why this is better than AI
+
+Deterministic
+
+Explainable
+
+Easier to debug
+
+Easier to trust
+
+Easier to publish
+
+Easier to implement in Replit
+
+And importantly:
+
+This is how expert protein engineers already think — you’re just automating it.
+
+What you now have
+
+You can honestly say:
+
+“PEEK uses algorithmic, biology-grounded scoring to rank silent mutations and functional insertions, combining codon usage, mRNA structure, and protein context into a unified design framework.”
+
+That’s strong.

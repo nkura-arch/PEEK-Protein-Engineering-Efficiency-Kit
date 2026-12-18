@@ -1,0 +1,36 @@
+/* Optional, non-blocking presentation feedback. No scientific UI geometry changes. */
+.topbar-actions{display:flex;align-items:center;gap:12px;flex-shrink:0}
+.topbar-actions>a,.motion-toggle{color:#b9cde0;border:1px solid #85b9e329;border-radius:7px;padding:7px 11px;font:inherit;font-size:12px;background:#82b6df06;text-decoration:none;min-height:36px}
+.motion-toggle{cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.motion-toggle[hidden]{display:none}
+.motion-toggle::before{content:"";width:5px;height:5px;border-radius:50%;background:#6c8199}
+.motion-toggle[aria-pressed=true]::before{background:#a7d9f7;box-shadow:0 0 8px #79c9ff44}
+.motion-toggle:hover,.topbar-actions>a:hover{background:#82b6df14;border-color:#85b9e355;color:#e4f3ff}
+.motion-toggle:focus-visible{outline:2px solid #9ad4fb;outline-offset:3px}
+.motion-toggle:disabled{cursor:default;color:#a1b6cb}
+.hero-art{animation:none!important;translate:0 var(--hero-parallax,0px)}
+.hero-art-frame{isolation:isolate}
+.peek-v11[data-motion=on] .ambient-background{translate:0 var(--ambient-parallax,0px);inset:-22px 0}
+.peek-v11[data-motion=on] .btn,.peek-v11[data-motion=on] .tool-link,.peek-v11[data-motion=on] .mode-tab,.peek-v11[data-motion=on] .motion-toggle{transition:background .18s ease,border-color .18s ease,box-shadow .18s ease,transform .16s ease,color .18s ease}
+@media(hover:hover) and (pointer:fine){
+  .peek-v11[data-motion=on] .btn:hover:not(:disabled){transform:translateY(-1px)}
+  .peek-v11[data-motion=on] .tool-link:hover{transform:none}
+  .peek-v11[data-motion=on] .mode-tab:hover{transform:translateY(-1px)}
+  .peek-v11[data-motion=on] .preview-base:hover{background:#385e7b;color:#eef7ff;outline:1px solid #b1d9f0;transform:translateY(-2px)}
+}
+.peek-v11[data-motion=on] .btn:active:not(:disabled),.peek-v11[data-motion=on] .mode-tab:active,.peek-v11[data-motion=on] .motion-toggle:active{transform:translateY(1px) scale(.985)}
+.peek-v11[data-motion=on] .preview-base{transition:transform .14s ease,background .14s ease,color .14s ease}
+.peek-v11[data-motion=on] .form-check-input{transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease}
+.peek-v11[data-motion=on] .form-switch .form-check-input{transition:background-position .18s ease,background-color .18s ease,border-color .18s ease}
+.peek-v11[data-motion=on] .mode-option{transition:background .18s ease,border-color .18s ease,box-shadow .18s ease}
+.peek-v11[data-motion=on] .v11-advanced[open] .advanced-content{animation:detail-settle .2s ease-out}
+@keyframes detail-settle{from{transform:translateY(-3px)}to{transform:translateY(0)}}
+.peek-v11[data-motion=off] .btn,.peek-v11[data-motion=off] .tool-link,.peek-v11[data-motion=off] .mode-tab,.peek-v11[data-motion=off] .mode-option,.peek-v11[data-motion=off] .form-check-input,.peek-v11[data-motion=off] .preview-base{transition:none!important;transform:none!important}
+.peek-v11[data-motion=off] .hero-art,.peek-v11[data-motion=off] .ambient-background{translate:none}
+@media(max-width:699px){
+  .topbar-actions{gap:6px}.motion-toggle{font-size:11px;padding:6px 8px;min-height:44px}
+  .topbar-actions>a{display:none}.workspace-topbar{min-height:58px}
+}
+@media(prefers-reduced-motion:reduce){
+  .peek-v11 .hero-art,.peek-v11 .ambient-background{translate:none!important}
+}

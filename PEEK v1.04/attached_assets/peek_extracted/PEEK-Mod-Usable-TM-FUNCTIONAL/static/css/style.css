@@ -1,0 +1,136 @@
+/* Custom styles for PEEK */
+
+.navbar-brand strong {
+    font-size: 1.5rem;
+    color: var(--bs-info);
+}
+
+.card {
+    border: none;
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.3);
+    margin-bottom: 1.5rem;
+}
+
+.card-header {
+    background: linear-gradient(135deg, var(--bs-primary), var(--bs-info));
+    color: white;
+    border: none;
+}
+
+.primer-display {
+    margin-bottom: 1rem;
+}
+
+.primer-display .font-monospace {
+    font-size: 0.9rem;
+    line-height: 1.4;
+    word-break: break-all;
+}
+
+/* DNA sequence styling */
+.font-monospace {
+    font-family: 'Courier New', monospace;
+}
+
+/* Table styling */
+.table th {
+    background-color: var(--bs-dark);
+    border-color: var(--bs-gray-600);
+    font-weight: 600;
+}
+
+.table td {
+    border-color: var(--bs-gray-600);
+    vertical-align: middle;
+}
+
+/* Copy button styling */
+.copy-btn {
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.copy-btn:hover {
+    transform: translateY(-1px);
+}
+
+/* Alert styling */
+.alert {
+    border: none;
+    border-radius: 0.5rem;
+}
+
+/* Form styling */
+.form-control:focus, .form-select:focus {
+    border-color: var(--bs-info);
+    box-shadow: 0 0 0 0.2rem rgba(var(--bs-info-rgb), 0.25);
+}
+
+/* Badge styling */
+.badge {
+    font-size: 0.75em;
+}
+
+/* Responsive table */
+@media (max-width: 768px) {
+    .table-responsive {
+        font-size: 0.85rem;
+    }
+    
+    .primer-display .font-monospace {
+        font-size: 0.8rem;
+    }
+}
+
+/* Loading spinner */
+.spinner {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border: 3px solid var(--bs-secondary);
+    border-radius: 50%;
+    border-top-color: var(--bs-primary);
+    animation: spin 1s ease-in-out infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* Success/error states */
+.success-highlight {
+    background-color: var(--bs-success);
+    color: white;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+}
+
+.error-highlight {
+    background-color: var(--bs-danger);
+    color: white;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+}
+
+/* Footer */
+footer {
+    margin-top: auto;
+}
+
+/* Sequence display enhancements */
+.sequence-display {
+    background: var(--bs-gray-800);
+    padding: 1rem;
+    border-radius: 0.5rem;
+    font-family: 'Courier New', monospace;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    overflow-x: auto;
+}
+
+.sequence-highlight {
+    background: var(--bs-warning);
+    color: var(--bs-dark);
+    padding: 0.1rem 0.2rem;
+    border-radius: 0.2rem;
+}

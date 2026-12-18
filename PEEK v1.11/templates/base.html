@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0b111b">
+    <title>{% block title %}PEEK | Protein Engineering Efficiency Kit{% endblock %}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link href="{{ url_for('static', filename='css/bootstrap-dark.min.css') }}" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css', v=asset_version('css/style.css')) }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/v11.css', v=asset_version('css/v11.css')) }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/v11-studio.css', v=asset_version('css/v11-studio.css')) }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/v11-motion.css', v=asset_version('css/v11-motion.css')) }}" rel="stylesheet">
+    <script>window.PEEK_DID_POST = {{ 'true' if request.method == 'POST' else 'false' }};</script>
+</head>
+<body class="peek-v11" data-page="{{ request.endpoint }}">
+    <div class="ambient-background" aria-hidden="true"></div>
+    {% set pages = {
+      'silent_mutations': ('01', 'Silent mutations', 'Silent Mutation Generator', 'A small change. New possibilities.', 'Explore synonymous changes that introduce restriction sites while preserving your protein sequence.'),
+      'primer_design': ('02', 'Primer design', 'Primer Designer', 'Your next experiment starts here.', 'Design primers for enzyme insertion, amino acid insertion, amplification or insertion verification.'),
+      'sequence_visualizer': ('03', 'Sequence visualizer', 'Sequence Visualizer', 'See the whole picture.', 'Explore your sequence, map your primers and bring your next edit into focus.'),
+      'about': ('04', 'About PEEK', 'About PEEK', '', 'The tools, the science and the people behind PEEK.')
+    } %}
+    {% set current = pages.get(request.endpoint, pages['silent_mutations']) %}
+    <a class="skip-link" href="#workspace">Skip to workspace</a>
+    <aside class="workspace-nav" aria-label="Workspace navigation">
+      <a class="v11-brand" href="{{ url_for('home') }}" aria-label="PEEK Biology home">
+        <img src="{{ url_for('static', filename='favicon.svg') }}" width="36" height="42" alt="">
+        <span>PEEK<small>B I O L O G Y</small></span>
+      </a>
+      <div class="nav-section-label">YOUR WORKSPACE</div>
+      <nav class="tool-nav" aria-label="Tools">
+        {% for endpoint, page in pages.items() %}
+        <a class="tool-link {% if request.endpoint == endpoint %}is-active{% endif %}" href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>
+          <span class="tool-number">{{ page[0] }}</span><span>{{ page[1] }}</span><span class="nav-dot" aria-hidden="true"></span>
+        </a>
+        {% endfor %}
+      </nav>
+      <div class="nav-bottom">
+        <div class="release-label"><span>PEEK</span><span class="version-tag">V11</span></div>
+      </div>
+    </aside>
+    <div class="app-frame">
+      <header class="workspace-topbar"><span>Tools <span class="breadcrumb-slash">/</span> <strong>{{ current[1] }}</strong></span><div class="topbar-actions"><button class="motion-toggle" type="button" hidden aria-pressed="false">Motion off</button><a href="{{ url_for('about') }}">Meet PEEK <span aria-hidden="true">↗</span></a></div></header>
+      <main id="workspace" class="container v11-main">
+        <section class="workspace-hero" aria-labelledby="page-title">
+          <div class="hero-copy">
+            <h1 id="page-title">{{ current[2] }}</h1>
+            <p>{{ current[4] }}</p>
+          </div>
+          <div class="hero-art" aria-hidden="true"><div class="hero-art-frame"><img src="{{ url_for('static', filename='dna-glass-transparent-v11.webp') }}" alt="" width="1536" height="1024" fetchpriority="high"></div></div>
+        </section>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% for category, message in messages %}
+          <div class="alert alert-{{ 'danger' if category == 'error' else 'info' if category == 'info' else 'success' }} alert-dismissible fade show" role="alert">{{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Dismiss message"></button></div>
+          {% endfor %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+        <footer class="v11-footer"><span>PEEK <span class="footer-divider">/</span> Protein Engineering Efficiency Kit</span></footer>
+      </main>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/main.js', v=asset_version('js/main.js')) }}"></script>
+    <script type="module" src="{{ url_for('static', filename='js/v11-motion.js', v=asset_version('js/v11-motion.js')) }}"></script>
+    {% if request.host.split(':')[0] not in ['localhost', '127.0.0.1'] %}<script data-goatcounter="https://peekbiology.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>{% endif %}
+</body>
+</html>

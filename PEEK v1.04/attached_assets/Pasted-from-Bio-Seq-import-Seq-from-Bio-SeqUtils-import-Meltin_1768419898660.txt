@@ -1,0 +1,183 @@
+from Bio.Seq import Seq
+from Bio.SeqUtils import MeltingTemp as mt
+
+# ---------- CONFIG ----------
+NEB_CORR = 18.0          # Empirical NEB offset
+Q5_NA = 50               # mM
+Q5_MG = 2                # mM
+Q5_dNTP = 0.2            # mM
+PRIMER_CONC = 500e-9     # 500 nM
+
+
+# ---------- BASIC UTILITIES ----------
+def reverse_complement(seq):
+    return str(Seq(seq).reverse_complement())
+
+
+def complement(seq):
+    return str(Seq(seq).complement())
+
+
+# ---------- NEB/Q5 Tm ENGINE ----------
+def tm_nn_neb(seq):
+    """
+    NEB/Q5-aligned nearest-neighbor Tm calculator.
+    IMPORTANT: seq must be the *annealing region only*
+    """
+    if not seq:
+        return 0.0, 0.0
+
+    try:
+        tm_raw = mt.Tm_NN(
+            seq,
+            nn_table=mt.DNA_NN4,
+            Na=Q5_NA,
+            Mg=Q5_MG,
+            dNTPs=Q5_dNTP,
+            dnac1=PRIMER_CONC,
+            dnac2=PRIMER_CONC
+        )
+    except Exception:
+        tm_raw = 0.0
+
+    tm_corr = tm_raw + NEB_CORR
+    gc = 100.0 * (seq.count("G") + seq.count("C")) / len(seq)
+    return round(tm_corr, 1), round(gc, 1)
+
+
+def neb_q5_anneal_temp(tm_f, tm_r):
+    """NEB rule for Q5"""
+    return round(min(tm_f, tm_r) + 1.0, 1)
+
+
+# ---------- CORE EXTENSION LOGIC ----------
+def extend_to_tm(seq, min_tm=55, max_tm=72, max_len=30):
+    """
+    Extend sequence from 5′ end until Tm is within range.
+    Used ONLY on annealing regions.
+    """
+    for length in range(18, max_len + 1):
+        candidate = seq[:length]
+        tm, gc = tm_nn_neb(candidate)
+        if min_tm <= tm <= max_tm:
+            return candidate, tm, gc
+
+    tm, gc = tm_nn_neb(seq[:max_len])
+    return seq[:max_len], tm, gc
+
+
+# ---------- SDM (SILENT MUTATION) ----------
+def design_sdm_primers(plasmid, original_window, mutated_window,
+                       min_tm=60, max_tm=75):
+    """
+    Q5 SDM primers:
+    - Entire primer anneals
+    - Reverse primer binds bottom strand going left
+    """
+    dna = plasmid.upper()
+    orig = original_window.upper()
+    mut = mutated_window.upper()
+
+    start = dna.find(orig)
+    if start == -1:
+        raise ValueError("Original window not found")
+
+    diff = [i for i in range(len(orig)) if orig[i] != mut[i]]
+    if not diff:
+        raise ValueError("No mutation detected")
+
+    mut_l = diff[0]
+    mut_r = diff[-1] + 1
+
+    abs_l = start + mut_l
+    abs_r = start + mut_r
+
+    for flank in range(10, 20):
+        left = abs_l - flank
+        right = abs_r + flank
+        if left < 0 or right > len(dna):
+            continue
+
+        fwd = dna[left:abs_l] + mut[mut_l:mut_r] + dna[abs_r:right]
+        tm_f, gc_f = tm_nn_neb(fwd)
+
+        if min_tm <= tm_f <= max_tm and 25 <= len(fwd) <= 45:
+            break
+    else:
+        raise ValueError("Failed to design SDM primer")
+
+    # Reverse primer: bottom strand, leftward, written 5′→3′
+    rev = reverse_complement(dna[left:right])
+    tm_r, gc_r = tm_nn_neb(rev)
+
+    return {
+        "f_primer": fwd,
+        "r_primer": rev,
+        "f_tm": tm_f,
+        "r_tm": tm_r,
+        "anneal_temp": neb_q5_anneal_temp(tm_f, tm_r),
+        "mutation": f"{orig[mut_l:mut_r]} → {mut[mut_l:mut_r]}"
+    }
+
+
+# ---------- ENZYME INSERTION (TAIL EXCLUDED FROM TM) ----------
+def design_enzyme_insertion_primers(plasmid, cut_position, enzyme_site,
+                                    min_tm=55, max_tm=72):
+    """
+    Enzyme site inserted via SDM-style primers.
+    Tm calculated ONLY on annealing region.
+    """
+    dna = plasmid.upper()
+    pos = cut_position - 1
+
+    # Forward primer (top strand, rightward)
+    anneal_fwd, tm_f, gc_f = extend_to_tm(dna[pos:], min_tm, max_tm)
+    f_primer = enzyme_site + anneal_fwd
+
+    # Reverse primer (bottom strand, leftward)
+    anneal_rev_raw = dna[:pos]
+    anneal_rev, tm_r, gc_r = extend_to_tm(anneal_rev_raw[::-1], min_tm, max_tm)
+    r_primer = reverse_complement(anneal_rev)
+
+    return {
+        "f_primer": f_primer,
+        "f_anneal_seq": anneal_fwd,
+        "f_tm": tm_f,
+
+        "r_primer": r_primer,
+        "r_anneal_seq": anneal_rev,
+        "r_tm": tm_r,
+
+        "anneal_temp": neb_q5_anneal_temp(tm_f, tm_r)
+    }
+
+
+# ---------- AA INSERTION (TAIL EXCLUDED FROM TM) ----------
+def design_aa_insertion_primers(plasmid, cut_position, insert_nt,
+                                min_tm=55, max_tm=72):
+    """
+    Amino-acid insertion primers (overhang-based).
+    """
+    dna = plasmid.upper()
+    pos = cut_position - 1
+
+    # Forward: insert + rightward anneal
+    anneal_fwd, tm_f, gc_f = extend_to_tm(dna[pos:], min_tm, max_tm)
+    f_primer = insert_nt + anneal_fwd
+
+    # Reverse: leftward anneal only
+    anneal_rev_raw = dna[:pos]
+    anneal_rev, tm_r, gc_r = extend_to_tm(anneal_rev_raw[::-1], min_tm, max_tm)
+    r_primer = reverse_complement(anneal_rev)
+
+    return {
+        "f_primer": f_primer,
+        "f_anneal_seq": anneal_fwd,
+        "f_tm": tm_f,
+
+        "r_primer": r_primer,
+        "r_anneal_seq": anneal_rev,
+        "r_tm": tm_r,
+
+        "anneal_temp": neb_q5_anneal_temp(tm_f, tm_r)
+    }

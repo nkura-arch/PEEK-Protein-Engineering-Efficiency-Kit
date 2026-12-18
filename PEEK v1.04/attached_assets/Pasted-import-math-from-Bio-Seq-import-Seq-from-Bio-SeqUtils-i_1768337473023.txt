@@ -1,0 +1,140 @@
+import math
+from Bio.Seq import Seq
+from Bio.SeqUtils import MeltingTemp as mt
+
+# ---------- CONFIG ----------
+NEB_CORR = 18.0          # Empirical offset to match NEB
+Q5_NA = 50               # mM monovalent
+Q5_MG = 2                # mM Mg++
+Q5_dNTP = 0.2            # mM dNTP
+PRIMER_CONC = 500e-9     # 500 nM primer
+
+
+# ---------- UTILITIES ----------
+def reverse_complement(seq):
+    return str(Seq(seq).reverse_complement())
+
+
+def complement(seq):
+    return str(Seq(seq).complement())
+
+
+def tm_nn_neb(primer):
+    """Nearest-neighbor Tm with NEB/Q5 correction"""
+    if not primer:
+        return 0.0, 0.0
+    try:
+        tm_raw = mt.Tm_NN(
+            primer,
+            nn_table=mt.DNA_NN4,
+            Na=Q5_NA,
+            Mg=Q5_MG,
+            dNTPs=Q5_dNTP,
+            dnac1=PRIMER_CONC,
+            dnac2=PRIMER_CONC
+        )
+    except Exception:
+        tm_raw = 0.0
+
+    tm_corr = tm_raw + NEB_CORR
+    gc = 100.0 * (primer.count("G") + primer.count("C")) / len(primer)
+    return round(tm_corr, 1), round(gc, 1)
+
+
+def neb_q5_annealing_temp(tm_fwd, tm_rev):
+    """
+    NEB Q5 rule:
+    Ta = lower Tm + 1°C
+    Works with or without High GC Enhancer
+    """
+    return round(min(tm_fwd, tm_rev) + 1.0, 1)
+
+
+# ---------- SDM PRIMER DESIGN ----------
+def design_sdm_primers(plasmid_sequence, original_window, mutated_window, enzyme_name=None):
+    """
+    Benchling-correct Q5 SDM primer design:
+    - Forward: top strand, rightward
+    - Reverse: bottom strand, leftward
+    - Reverse is NOT reverse-complement of forward
+    """
+
+    dna = plasmid_sequence.upper()
+    orig = original_window.upper().replace(" ", "")
+    mut = mutated_window.upper().replace(" ", "")
+
+    window_start = dna.find(orig)
+    if window_start == -1:
+        raise ValueError("Original window not found in plasmid")
+
+    # Identify mutation span
+    diff_indices = [i for i in range(len(orig)) if orig[i] != mut[i]]
+    if not diff_indices:
+        raise ValueError("No mutation detected")
+
+    first_mut = diff_indices[0]
+    last_mut = diff_indices[-1] + 1
+
+    mut_start_abs = window_start + first_mut
+    mut_end_abs = window_start + last_mut
+
+    mut_segment = mut[first_mut:last_mut]
+    orig_segment = orig[first_mut:last_mut]
+
+    # ---------- FORWARD PRIMER (unchanged logic) ----------
+    fwd_primer = None
+    tm_fwd = gc_fwd = None
+
+    for flank in range(10, 20):
+        start = mut_start_abs - flank
+        end = mut_end_abs + flank
+
+        if start < 0 or end > len(dna):
+            continue
+
+        candidate = (
+            dna[start:mut_start_abs] +
+            mut_segment +
+            dna[mut_end_abs:end]
+        )
+
+        tm, gc = tm_nn_neb(candidate)
+
+        if 25 <= len(candidate) <= 45 and tm >= 60:
+            fwd_primer = candidate
+            tm_fwd = tm
+            gc_fwd = gc
+            break
+
+    if fwd_primer is None:
+        raise ValueError("Could not design suitable forward primer")
+
+    # ---------- REVERSE PRIMER (Benchling-correct) ----------
+    # Same genomic start as forward, goes LEFT on bottom strand
+    primer_len = len(fwd_primer)
+    rev_template_top = dna[start - primer_len:start]
+
+    # Complement, then reverse to write 5'→3'
+    rev_primer = complement(rev_template_top)[::-1]
+    tm_rev, gc_rev = tm_nn_neb(rev_primer)
+
+    # ---------- NEB Q5 ANNEALING ----------
+    anneal_temp = neb_q5_annealing_temp(tm_fwd, tm_rev)
+
+    label = f"SDM for {enzyme_name}" if enzyme_name else "Silent Mutation (Q5)"
+
+    return {
+        'label': label,
+        'forward_primer_5to3': fwd_primer,
+        'reverse_primer_5to3': rev_primer,
+        'f_tm': tm_fwd,
+        'r_tm': tm_rev,
+        'f_gc': gc_fwd,
+        'r_gc': gc_rev,
+        'annealing_temp_Q5': anneal_temp,
+        'mutation_region': f"Position {mut_start_abs + 1}–{mut_end_abs}: {orig_segment} → {mut_segment}",
+        'original_seq': orig_segment,
+        'mutated_seq': mut_segment,
+        'primer_length': len(fwd_primer),
+        'tm_difference': round(abs(tm_fwd - tm_rev), 1)
+    }

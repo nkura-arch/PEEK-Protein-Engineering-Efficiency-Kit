@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+
+{% block title %}About — PEEK{% endblock %}
+
+{% block content %}
+<style>
+  :root {
+    --navy:#2E3454; --indigo:#4B5694; --slate:#7288AE; --cream:#D7CDBA;
+    --paper:#E6DECE; --cream-2:#D9CFBC; --code-bg:#E0D7C5;
+    --ink:#2E3454; --ink-body:#41476A; --ink-muted:#6E7596;
+    --line:#C6BBA4; --line-soft:#D5CCBA; --sage:#4F6B5A; --clay:#9A7B4F;
+    --serif:Georgia,'Iowan Old Style','Times New Roman',serif;
+  }
+  .about-page { max-width: 880px; margin: 0 auto; }
+
+  /* The one dark anchor on the page: a navy banner with cream type. */
+  .about-hero {
+    background: var(--navy);
+    border: 1px solid var(--navy); border-radius: .6rem;
+    padding: 2.75rem 2rem; margin-bottom: 2rem; text-align: center;
+  }
+  .about-hero h1 { font-family:var(--serif); color:var(--code-bg); font-weight: 600; letter-spacing: .01em; margin-bottom: .6rem; }
+  .about-hero .lede { color: #C7CCE2; font-size: 1.05rem; line-height:1.65; max-width: 640px; margin: 0 auto; }
+  .about-hero .pill {
+    display:inline-block; background:rgba(234,224,207,.12); color:var(--cream); font-size:.7rem;
+    font-weight:700; letter-spacing:.16em; text-transform:uppercase;
+    padding:.32rem .85rem; border-radius:999px; margin-bottom:1.1rem; border:1px solid rgba(234,224,207,.25);
+  }
+
+  .about-section {
+    background: var(--paper);
+    border: 1px solid var(--line); border-radius: .6rem;
+    padding: 1.9rem; margin-bottom: 1.5rem;
+    box-shadow: 0 1px 2px rgba(17,24,68,.04);
+  }
+  .about-section h2 {
+    font-family:var(--serif);
+    font-size: .9rem; font-weight: 700; color: var(--indigo);
+    text-transform: uppercase; letter-spacing: .1em; margin-bottom: 1.1rem;
+  }
+  .about-section p { color: var(--ink-body); line-height: 1.75; }
+  .about-section p strong { color: var(--ink); }
+  .about-section p:last-child { margin-bottom: 0; }
+
+  .placeholder-note {
+    border-left: 3px solid var(--clay); background: rgba(154,123,79,.08);
+    padding: .45rem .9rem; border-radius: .3rem; color: #6E5430;
+    font-size: .78rem; font-style: italic; margin: .5rem 0 1rem;
+  }
+
+  .tool-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(230px,1fr)); gap: 1rem; }
+  .tool-card {
+    background:#EDE6D7; border:1px solid var(--line); border-radius:.5rem; padding:1.2rem 1.25rem;
+  }
+  .tool-card .ico {
+    width:38px; height:38px; border-radius:.45rem; display:flex; align-items:center;
+    justify-content:center; margin-bottom:.7rem; font-size:1rem;
+  }
+  .tool-card h3 { font-family:var(--serif); font-size:1rem; font-weight:600; margin-bottom:.35rem; color:var(--ink); }
+  .tool-card p { font-size:.82rem; color:var(--ink-muted); margin:0; line-height:1.55; }
+
+  .team-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(180px,1fr)); gap:1rem; }
+  .team-card { background:#EDE6D7; border:1px solid var(--line); border-radius:.5rem; padding:1.2rem; text-align:center; }
+  .team-avatar {
+    width:60px; height:60px; border-radius:50%; margin:0 auto .7rem;
+    background:var(--navy); display:flex; align-items:center;
+    justify-content:center; font-size:1.3rem; color:var(--cream); font-weight:700; font-family:var(--serif);
+  }
+  .team-card .role { font-size:.7rem; color:var(--slate); text-transform:uppercase; letter-spacing:.1em; }
+  .team-card .name { font-weight:700; color:var(--ink); margin:.15rem 0; }
+  .team-card .bio  { font-size:.78rem; color:var(--ink-muted); }
+
+  .timeline { list-style:none; padding-left:0; margin:0; }
+  .timeline li { position:relative; padding-left:1.6rem; margin-bottom:1rem; color:var(--ink-body); }
+  .timeline li:last-child { margin-bottom:0; }
+  .timeline li::before {
+    content:''; position:absolute; left:0; top:.4rem; width:.6rem; height:.6rem;
+    border-radius:50%; background:var(--paper); border:2px solid var(--indigo);
+  }
+  .timeline .ver { font-weight:700; color:var(--indigo); font-family:var(--serif); }
+</style>
+
+<div class="about-page">
+
+  <!-- Hero -->
+  <div class="about-hero">
+    <div class="pill"><i class="fas fa-dna me-1"></i>Our Story</div>
+    <h1>PEEK — Protein Engineering Efficiency Kit</h1>
+    <p class="lede">
+      A focused toolkit for the everyday molecular-biology workflow: silent mutations,
+      primer design, and a visual map of exactly what your edits do to the plasmid —
+      built on reproducible, algorithmic science.
+    </p>
+  </div>
+
+  <!-- Backstory -->
+  <div class="about-section">
+    <h2><i class="fas fa-book-open me-2"></i>The Backstory</h2>
+    <div class="placeholder-note">
+      Placeholder text — replace the paragraphs below with your real backstory.
+    </div>
+    <p>
+      PEEK started in the lab, out of a simple frustration: the tools we needed to plan a
+      cloning experiment were scattered across half a dozen websites, spreadsheets, and
+      hand-checked calculations. Designing a silent mutation to drop in a restriction site,
+      then a matching primer pair, then double-checking the reading frame meant jumping
+      between programs that never quite agreed with each other.
+    </p>
+    <p>
+      So we built our own. PEEK brings the pieces we actually use into one place, with a
+      strict rule: <strong>no black boxes.</strong> Every number it shows you comes from a
+      transparent, reproducible algorithm — nearest-neighbor melting temperatures, codon
+      adaptation indices, restriction-site detection — never an opaque AI guess. If you can't
+      trace where a result came from, it doesn't belong in PEEK.
+    </p>
+    <p>
+      The goal has stayed the same since day one: give bench scientists a fast, honest,
+      visual way to plan edits and trust what they're about to order.
+    </p>
+  </div>
+
+  <!-- Mission -->
+  <div class="about-section">
+    <h2><i class="fas fa-bullseye me-2"></i>What We Believe</h2>
+    <div class="placeholder-note">Placeholder — edit to match your team's voice.</div>
+    <p>
+      <strong>Reproducibility first.</strong> Same inputs, same outputs, every time — with the
+      formula written down so anyone can check it.
+    </p>
+    <p>
+      <strong>Algorithmic, not speculative.</strong> PEEK uses established biophysical and
+      sequence-analysis methods. No LLM predictions stand between you and your sequence.
+    </p>
+    <p>
+      <strong>Everything is removable.</strong> Features are treated as experimental additions
+      that can be pulled out cleanly if they don't earn their place at the bench.
+    </p>
+  </div>
+
+  <!-- What PEEK does -->
+  <div class="about-section">
+    <h2><i class="fas fa-toolbox me-2"></i>What's Inside</h2>
+    <div class="tool-grid">
+      <div class="tool-card">
+        <div class="ico" style="background:rgba(75,86,148,.14);color:#39427A;"><i class="fas fa-cut"></i></div>
+        <h3>Silent Mutations + CAI</h3>
+        <p>Find codon-preserving changes that introduce restriction sites, scored with codon
+           adaptation index and structure penalties.</p>
+      </div>
+      <div class="tool-card">
+        <div class="ico" style="background:rgba(114,136,174,.18);color:#3F5170;"><i class="fas fa-wrench"></i></div>
+        <h3>Primer Design</h3>
+        <p>Design enzyme-insertion, amino-acid-insertion, and Q5 site-directed mutagenesis
+           primers with NEB-matched Tm calculations.</p>
+      </div>
+      <div class="tool-card">
+        <div class="ico" style="background:rgba(79,107,90,.14);color:#3C5345;"><i class="fas fa-microscope"></i></div>
+        <h3>Sequence Visualizer</h3>
+        <p>See your plasmid as a circular map and a base-level view — pick a mutation from the
+           sidebar and watch the primer arrows appear.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Team -->
+  <div class="about-section">
+    <h2><i class="fas fa-users me-2"></i>The Team</h2>
+    <div class="placeholder-note">
+      Placeholder team — swap in real names, roles, and a one-line bio for each person.
+    </div>
+    <div class="team-grid">
+      <div class="team-card">
+        <div class="team-avatar">A</div>
+        <div class="role">Founder</div>
+        <div class="name">Your Name</div>
+        <div class="bio">One line about you and what you work on.</div>
+      </div>
+      <div class="team-card">
+        <div class="team-avatar">B</div>
+        <div class="role">Co-founder</div>
+        <div class="name">Teammate Name</div>
+        <div class="bio">One line about this teammate.</div>
+      </div>
+      <div class="team-card">
+        <div class="team-avatar">C</div>
+        <div class="role">Advisor</div>
+        <div class="name">Advisor Name</div>
+        <div class="bio">One line about this advisor.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Version history -->
+  <div class="about-section">
+    <h2><i class="fas fa-timeline me-2"></i>How PEEK Has Grown</h2>
+    <ul class="timeline">
+      <li><span class="ver">v1.0</span> — Core silent-mutation engine and restriction-site detection.</li>
+      <li><span class="ver">v1.1</span> — Primer design with nearest-neighbor, NEB-matched Tm.</li>
+      <li><span class="ver">v1.2</span> — Algorithmic codon optimization (CAI, structure, rare-codon penalties) and the motif library.</li>
+      <li><span class="ver">Now</span> — Sequence Visualizer with a circular plasmid map and a click-to-insert mutation sidebar.</li>
+    </ul>
+  </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,22 @@
+{# The profile as people see it. Needs: person (User), profile (Profile). #}
+<div class="profile-card">
+    {% from "profile/_avatar.html" import avatar %}
+    {% if can_change_photo %}
+    <button type="button" class="profile-photo-button" id="profilePhotoOpen" aria-haspopup="dialog" title="Change profile photo">
+        {{ avatar(person, 'profile-avatar-lg') }}
+        <span class="profile-photo-hint" aria-hidden="true"><i class="fas fa-camera"></i></span>
+        <span class="visually-hidden">Change profile photo</span>
+    </button>
+    {% else %}
+    {{ avatar(person, 'profile-avatar-lg') }}
+    {% endif %}
+    <div class="profile-card-body">
+        <div class="profile-name">{{ person.name }}</div>
+        {% if profile.role or profile.affiliation %}
+        <div class="profile-role">{{ profile.role }}{% if profile.role and profile.affiliation %} · {% endif %}{{ profile.affiliation }}</div>
+        {% endif %}
+        {% if profile.bio %}<p class="profile-bio">{{ profile.bio }}</p>{% endif %}
+        {% if profile.website %}<a class="profile-website" href="{{ profile.website }}" target="_blank" rel="noopener noreferrer nofollow">{{ profile.website|replace('https://', '')|replace('http://', '') }}</a>{% endif %}
+        <div class="profile-since">On PEEK since {{ person.created_at.strftime('%b %Y') }}</div>
+    </div>
+</div>

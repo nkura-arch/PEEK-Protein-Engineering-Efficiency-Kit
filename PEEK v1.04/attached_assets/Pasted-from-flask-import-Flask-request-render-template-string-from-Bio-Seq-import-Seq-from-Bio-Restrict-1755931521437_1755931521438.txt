@@ -1,0 +1,168 @@
+from flask import Flask, request, render_template_string
+from Bio.Seq import Seq
+from Bio.Restriction import AllEnzymes
+from Bio.SeqUtils import MeltingTemp as mt
+
+app = Flask(__name__)
+
+# ---------- CONFIG ----------
+NEB_CORR = 15.0  # Empirical offset to match NEB (adjust based on your test primers)
+MIN_PRIMER_LEN = 20
+MAX_COMBINED = 60
+MAX_TM_DIFF = 5.0
+TARGET_TM = 68.0  # avg Tm target for primer design
+NEB_ANNEAL_OFFSET = 3  # NEB-style annealing = avg_tm - 3
+
+Q5_NA = 50  # mM monovalent
+Q5_MG = 2   # mM Mg++
+Q5_dNTP = 0.2  # mM dNTP
+PRIMER_CONC = 500e-9  # 500 nM primer
+
+# ---------- Build enzyme dictionary ----------
+neb_enzymes = {}
+for enz in AllEnzymes:
+    if getattr(enz, "site", None):
+        neb_enzymes[enz.__name__] = enz.site.upper()
+
+# ---------- Tm calculation ----------
+def tm_nn_neb(primer):
+    """Nearest-neighbor Tm + empirical NEB offset"""
+    if not primer:
+        return 0.0, 0.0
+    try:
+        tm_raw = mt.Tm_NN(primer, nn_table=mt.DNA_NN4,
+                           Na=Q5_NA, Mg=Q5_MG, dNTPs=Q5_dNTP,
+                           dnac1=PRIMER_CONC, dnac2=PRIMER_CONC)
+    except:
+        tm_raw = 0.0
+    tm_corr = tm_raw + NEB_CORR
+    gc = 100.0 * (primer.count("G") + primer.count("C")) / len(primer)
+    return round(tm_corr, 1), round(gc, 1)
+
+# ---------- Primer pair optimizer ----------
+def design_primer_pair(avail_forward, avail_reverse_rc, site_prefix=""):
+    best = None
+    max_f = min(len(avail_forward)+len(site_prefix), MAX_COMBINED - MIN_PRIMER_LEN)
+    for f_len in range(MIN_PRIMER_LEN, max_f+1):
+        f_take = max(0, f_len - len(site_prefix))
+        f_primer = (site_prefix + avail_forward[:f_take])[:f_len]
+        f_tm, f_gc = tm_nn_neb(f_primer)
+        max_r = min(len(avail_reverse_rc), MAX_COMBINED - len(f_primer))
+        if max_r < MIN_PRIMER_LEN:
+            continue
+        for r_len in range(MIN_PRIMER_LEN, max_r+1):
+            r_primer = avail_reverse_rc[:r_len]
+            r_tm, r_gc = tm_nn_neb(r_primer)
+            if abs(f_tm - r_tm) > MAX_TM_DIFF:
+                continue
+            avg_tm = (f_tm + r_tm)/2
+            combined_len = len(f_primer)+len(r_primer)
+            score = (abs(avg_tm - TARGET_TM), combined_len)
+            if best is None or score < best["score"]:
+                best = {
+                    "f_primer": f_primer, "f_tm": f_tm, "f_gc": f_gc,
+                    "r_primer": r_primer, "r_tm": r_tm, "r_gc": r_gc,
+                    "avg_tm": round(avg_tm,1), "combined_len": combined_len,
+                    "recommended_anneal": int(round(avg_tm - NEB_ANNEAL_OFFSET)),
+                    "score": score
+                }
+    return best
+
+# ---------- Amino acid -> DNA ----------
+def aa_to_dna(aa_seq):
+    table = {'A':'GCT','R':'CGT','N':'AAT','D':'GAT','C':'TGT',
+             'Q':'CAA','E':'GAA','G':'GGT','H':'CAT','I':'ATT',
+             'L':'TTA','K':'AAA','M':'ATG','F':'TTT','P':'CCT',
+             'S':'TCT','T':'ACT','W':'TGG','Y':'TAT','V':'GTT','*':'TAA'}
+    dna = ""
+    for aa in aa_seq:
+        if aa not in table:
+            raise ValueError(f"Invalid AA: {aa}")
+        dna += table[aa]
+    return dna
+
+# ---------- Flask route ----------
+@app.route("/", methods=["GET","POST"])
+def index():
+    result_html = ""
+    dna = ""
+    pos = ""
+    mode = "enzyme"
+    enzyme_name = ""
+
+    if request.method=="POST":
+        mode = request.form.get("mode")
+        dna = request.form.get("dna","").upper().strip()
+        pos_raw = request.form.get("pos")
+        try:
+            pos = int(pos_raw)
+        except:
+            pos = None
+
+        if not dna or not pos or pos<1 or pos>len(dna):
+            result_html="<p style='color:red;'>Invalid DNA or insertion position.</p>"
+        else:
+            cut_i = pos-1
+            if mode=="enzyme":
+                enzymes = {n:s for n,s in neb_enzymes.items() if s not in dna}
+                enzyme_name = request.form.get("enzyme_name")
+                if enzyme_name not in enzymes:
+                    result_html="<p style='color:red;'>Invalid enzyme selection.</p>"
+                else:
+                    site = enzymes[enzyme_name]
+                    mod = dna[:cut_i]+site+dna[cut_i:]
+                    f_start = cut_i+len(site)
+                    avail_f = mod[f_start:f_start+MAX_COMBINED]
+                    r_end = cut_i
+                    avail_r = mod[max(0,r_end-MAX_COMBINED):r_end]
+                    avail_r_rc = str(Seq(avail_r).reverse_complement())
+                    primers = design_primer_pair(avail_f, avail_r_rc, site_prefix=site)
+                    if primers:
+                        result_html=f"""
+                        <h3>Primers (+{enzyme_name} site)</h3>
+                        <div>Forward: {primers['f_primer']} | Len: {len(primers['f_primer'])} | GC%: {primers['f_gc']} | Tm: {primers['f_tm']}°C</div>
+                        <div>Reverse: {primers['r_primer']} | Len: {len(primers['r_primer'])} | GC%: {primers['r_gc']} | Tm: {primers['r_tm']}°C</div>
+                        <div>Average Tm: {primers['avg_tm']}°C | Recommended anneal: {primers['recommended_anneal']}°C</div>
+                        """
+                    else:
+                        result_html="<p style='color:red;'>No primer pair found meeting constraints.</p>"
+
+            elif mode=="insert":
+                aa_seq = request.form.get("aa_seq","").strip().upper()
+                try:
+                    insert_nt = aa_to_dna(aa_seq)
+                except Exception as e:
+                    insert_nt=None
+                    result_html=f"<p style='color:red;'>Error: {e}</p>"
+                if insert_nt:
+                    mod = dna[:cut_i]+insert_nt+dna[cut_i:]
+                    f_start = cut_i+len(insert_nt)
+                    avail_f = mod[f_start:f_start+MAX_COMBINED]
+                    r_end = cut_i
+                    avail_r = mod[max(0,r_end-MAX_COMBINED):r_end]
+                    avail_r_rc = str(Seq(avail_r).reverse_complement())
+                    primers = design_primer_pair(avail_f, avail_r_rc)
+                    if primers:
+                        # format insert
+                        formatted_insert = "<br>".join([insert_nt[i:i+30] for i in range(0,len(insert_nt),30)])
+                        result_html=f"""
+                        <h3>Insert & Primers</h3>
+                        <div>Insert ({len(insert_nt)} nt):<br>{formatted_insert}</div>
+                        <div>Forward: {primers['f_primer']} | Len: {len(primers['f_primer'])} | GC%: {primers['f_gc']} | Tm: {primers['f_tm']}°C</div>
+                        <div>Reverse: {primers['r_primer']} | Len: {len(primers['r_primer'])} | GC%: {primers['r_gc']} | Tm: {primers['r_tm']}°C</div>
+                        <div>Average Tm: {primers['avg_tm']}°C | Recommended anneal: {primers['recommended_anneal']}°C</div>
+                        """
+                    else:
+                        result_html="<p style='color:red;'>No primer pair found meeting constraints.</p>"
+
+    html=f"""
+    <html><head><title>Primer Designer NEB</title></head><body>
+    <h1>Primer Designer (NEB-tuned)</h1>
+    <form method="post">
+      <label><input type="radio" name="mode" value="enzyme" {'checked' if mode=='enzyme' else ''}> Enzyme insertion</label>
+      <label><input type="radio" name="mode" value="insert" {'checked' if mode=='insert' else ''}> Insert amino acids</label><br><br>
+      DNA sequence:<br><textarea name="dna" rows="4" cols="80">{dna}</textarea><br><br>
+      Insertion position (1-based): <input type="number" name="pos" value="{pos}"><br><br>
+    """
+    if mode=="enzyme":
+        options="\n".join([f'<

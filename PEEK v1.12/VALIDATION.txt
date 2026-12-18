@@ -1,0 +1,59 @@
+PEEK V12 validation / October 26, 2026
+
+Result: no functional regressions found in the checks below.
+
+Implementation comparison
+Compared against clean V10 checkout PEEK-Host, Git commit 616327d.
+All eight Python source files, original main.js, requirements.txt, Dockerfile,
+fly.toml and Procfile are byte-identical. Fourteen original inline script/data
+blocks remain identical. Deployment documentation was corrected separately.
+
+46 route comparisons passed
+HTTP status, rendered contexts and form/control contracts matched V10.
+Successful cases explicitly required populated results. Coverage includes
+silent mutations with both host tables and scoring off, enzyme insertion,
+AA/DNA insertion, optional enzyme and ligation calculations, amplification,
+deletion, edge/tolerant placement, all gel presets, verification, SDM actions,
+all visualizer modes and invalid/missing-input cases.
+
+Cross-browser workflows passed
+Chrome, Edge, Firefox and Playwright WebKit: original shared-DNA, mutation,
+primer, quick-transfer, library and result-persistence workflows passed.
+Four pages checked at 360, 390, 820, 1024 and 1440 CSS-pixel widths, with
+additional phone/tablet/desktop result-layout checks. No page overflow or
+uncaught JavaScript errors were found.
+
+Navigation update
+The drawer starts hidden and opens with a Show tools button. The desktop edge
+tab is tall and narrow (48 by 184 CSS pixels); touch layouts keep a horizontal
+header button. Its label changes to Hide tools while open. Mouse movement,
+outside clicks and focus changes never dismiss it. The toggle, close button and
+Escape provide explicit dismissal. Opening and closing use a 260 ms slide;
+reduced-motion preferences disable the transition. The motion button stays absent.
+Chrome, Edge, Firefox and WebKit passed label/size checks, persistent opening,
+explicit dismissal, keyboard focus/Escape, tool navigation and unchanged form
+contents/geometry at desktop, phone and tablet widths (1440, 390 and 820 pixels).
+No page overflow or JavaScript errors were found. Evidence:
+button-navigation-validation.json in the review folder.
+
+Extended Chrome checks passed
+Examples, clear/reload, DNA validation, result-table toggling, CSV download,
+clipboard API text, per-row SDM action, quick transfers, scoring/host persistence,
+help modal, owned-enzyme filtering, verification shortcut, motif selection,
+optional enzyme, DNA insertion, indels, gels, supplied primers, map rendering,
+red reverse annotations, restored results and phone library insertions.
+
+Existing V10 behavior retained
+CSV exports the preview rows even when the full table is displayed.
+Clear fields drops inputs/cache; current visible results persist until navigation
+or the next run. No scientific algorithms were changed to alter these behaviors.
+
+Limits
+Local tests used Python 3.12.14, Flask 3.1.3, Biopython 1.88, pandas 3.1.0 and
+ViennaRNA 2.7.2. The unchanged Dockerfile uses Python 3.11; the production
+container and live host were not tested. WebKit is not a physical Safari device.
+Clipboard arguments were captured without overwriting the user's clipboard.
+These checks cover tested cases; they do not prove correctness for every input.
+
+V11 source and ZIP were preserved. V12 has not been pushed or deployed.
+Detailed evidence and audit scripts are in the local PEEK-V12-review folder.

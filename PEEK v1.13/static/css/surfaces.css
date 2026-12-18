@@ -1,0 +1,466 @@
+/* Shared surfaces and control states. Sequence colors retain their biological meaning. */
+.peek-app {
+  --peek-ui-font: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--peek-ui-font);
+  --surface-page: #081725;
+  --surface-panel: #142c40;
+  --surface-raised: var(--surface-panel);
+  --surface-input: var(--surface-page);
+  --surface-hover: #20445f;
+  --surface-selected: var(--surface-hover);
+  --line-subtle: #2e485c;
+  --line-control: var(--line-subtle);
+  --text-primary: #f0f6fd;
+  --text-secondary: #bfd2e5;
+  --accent: #9accf4;
+  --accent-hover: #b9dfff;
+  --peek-primary: var(--accent);
+  --peek-secondary: var(--accent-hover);
+  --peek-border: var(--line-subtle);
+  --peek-dark: var(--surface-page);
+  --bs-body-bg: var(--surface-page);
+  --bs-body-color: var(--text-primary);
+  --bs-secondary-color: var(--text-secondary);
+  --bs-border-color: var(--line-subtle);
+  --bs-link-color: var(--accent);
+  --bs-link-hover-color: var(--accent-hover);
+  --paper: var(--surface-panel);
+  --cream-2: var(--surface-raised);
+  --code-bg: var(--surface-input);
+  --ink: var(--text-primary);
+  --ink-body: var(--text-primary);
+  --ink-muted: var(--text-secondary);
+  --slate: var(--text-secondary);
+  --navy: var(--accent);
+  --indigo: var(--accent);
+  --line: var(--line-subtle);
+  --line-soft: var(--line-subtle);
+  --line-cool: var(--line-control);
+  background: var(--surface-page) !important;
+  color: var(--text-primary);
+  color-scheme: dark;
+}
+
+.ambient-background {
+  background: var(--surface-page);
+}
+.workspace-topbar {
+  background: var(--surface-page);
+  border-color: var(--line-subtle);
+}
+.hero-copy > p,
+.workspace-topbar strong,
+.workspace-footer {
+  color: var(--text-secondary);
+}
+.workspace-hero {
+  border-color: var(--line-subtle);
+}
+.workspace-hero h1 {
+  color: var(--text-primary);
+}
+
+.peek-app :is(.card, .panel, .about-section) {
+  background: var(--surface-panel);
+  border-color: var(--line-subtle);
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.peek-app :is(.card, .panel, .about-section):hover {
+  border-color: var(--line-subtle);
+  box-shadow: none;
+}
+.peek-app .card-header,
+.peek-app .workspace-card > .card-header {
+  background: var(--surface-raised);
+  border-color: var(--line-subtle);
+  border-radius: 0;
+}
+.peek-app
+  :is(.about-hero, .tool-card, .team-card, .primer-output, .primer-card) {
+  background: var(--surface-panel);
+  border-radius: 0;
+  box-shadow: none;
+}
+.peek-app :is(.about-hero, .tool-card, .team-card, .primer-output) {
+  border-color: var(--line-subtle);
+}
+.peek-app
+  :is(
+    .primer-seq,
+    .seq-viewer,
+    .diff-block,
+    .insert-preview,
+    .table-responsive
+  ) {
+  border-radius: 0;
+}
+.peek-app .primer-seq,
+.peek-app .seq-viewer,
+.peek-app .diff-block {
+  background: var(--surface-input);
+}
+.peek-app :is(.form-control, .form-select),
+.peek-app #libPosition {
+  border: 1px solid var(--line-control);
+  border-radius: 0;
+  background-color: var(--surface-input);
+  color: var(--text-primary);
+  box-shadow: none;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+.peek-app textarea.form-control.font-monospace {
+  background-image: none;
+}
+.peek-app .form-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='12' viewBox='0 0 16 12'%3E%3Cpath fill='none' stroke='%23bfd2e5' stroke-linecap='square' stroke-width='2' d='m3 4 5 5 5-5'/%3E%3C/svg%3E");
+}
+.peek-app :is(.form-control, .form-select):hover:not(:disabled):not(:focus),
+.peek-app #libPosition:hover:not(:focus) {
+  background-color: var(--surface-panel);
+  border-color: var(--line-subtle);
+}
+.peek-app :is(.form-control, .form-select):focus,
+.peek-app #libPosition:focus {
+  background-color: var(--surface-panel);
+  border-color: var(--accent);
+  box-shadow:
+    inset 3px 0 var(--accent),
+    0 0 0 2px #9accf430;
+  outline: none;
+  color: var(--text-primary);
+}
+.peek-app :is(.form-control, .form-select):disabled {
+  background-color: var(--surface-panel);
+  color: #a3bbd0;
+  border-color: #4e708f;
+  box-shadow: none;
+}
+.peek-app :is(.form-control, .form-select).is-invalid {
+  border-color: #f69a9a;
+}
+.peek-app .form-control::placeholder {
+  color: #acc5dc;
+  opacity: 1;
+}
+.peek-app :is(.form-label, .form-check-label) {
+  color: var(--text-primary);
+}
+.peek-app :is(.form-text, .lib-help, .lib-empty, .stat-label, .legend) {
+  color: var(--text-secondary);
+}
+.peek-app .text-muted {
+  color: var(--text-secondary) !important;
+}
+.peek-app .form-check-input {
+  background-color: var(--surface-input);
+  border-color: #7fa4c5;
+}
+.peek-app .form-check-input[type='checkbox'] {
+  border-radius: 2px;
+}
+.peek-app .form-check-input:checked {
+  background-color: #2879b5;
+  border-color: var(--accent);
+}
+.peek-app .form-switch .form-check-input {
+  border-radius: 999px;
+  background-color: #4f6e89;
+}
+.peek-app .form-switch .form-check-input:checked {
+  background-color: #2879b5;
+}
+.peek-app
+  :is(
+    .btn,
+    .mode-tab,
+    .lib-item,
+    .lib-tabs .nav-link,
+    .advanced-settings,
+    .alert
+  ) {
+  border-radius: 2px;
+}
+.peek-app .btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #101d28;
+}
+.peek-app .btn-primary:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+.peek-app .btn-primary:active {
+  background: #7db9e7;
+}
+.peek-app :is(.btn-outline-primary, .btn-outline-secondary, .mode-tab) {
+  background: var(--surface-hover);
+  border-color: transparent;
+  color: var(--text-primary);
+}
+.peek-app :is(.btn-outline-primary, .btn-outline-secondary, .mode-tab):hover {
+  background: var(--surface-panel);
+  border-color: transparent;
+  color: var(--text-primary);
+}
+.peek-app .mode-tab.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #101d28;
+}
+.peek-app .mode-option {
+  background: var(--surface-input);
+  border: 1px solid var(--line-control);
+  border-radius: 0;
+  padding: 20px 38px 20px 18px;
+}
+.peek-app .mode-option:hover {
+  background: var(--surface-hover);
+  border-color: var(--line-subtle);
+}
+.peek-app .form-check-input:checked ~ .form-check-label .mode-option {
+  background: var(--surface-selected);
+  border-color: var(--line-subtle);
+  box-shadow: inset 3px 0 var(--accent);
+}
+.advanced-settings {
+  background: var(--surface-input);
+  border-color: var(--line-control);
+}
+.advanced-settings summary {
+  color: var(--text-primary);
+}
+.advanced-settings summary:hover {
+  background: var(--surface-hover);
+}
+.advanced-settings[open] {
+  background: var(--surface-raised);
+  border-color: var(--line-subtle);
+}
+.workspace-label {
+  color: var(--text-secondary);
+}
+.workspace-label::before {
+  display: none;
+}
+.peek-app .table {
+  --bs-table-bg: var(--surface-panel);
+  --bs-table-color: var(--text-primary);
+  --bs-table-striped-bg: var(--surface-page);
+  --bs-table-striped-color: var(--text-primary);
+  --bs-table-hover-bg: var(--surface-hover);
+  --bs-table-hover-color: var(--text-primary);
+}
+.peek-app .table th {
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  border-color: var(--line-subtle);
+}
+.peek-app .table td {
+  border-color: var(--line-subtle);
+}
+.peek-app .lib-offcanvas,
+.peek-app .modal-content {
+  background: var(--surface-panel);
+  color: var(--text-primary);
+}
+.peek-app .lib-item {
+  background: var(--surface-input);
+  border-color: transparent;
+}
+.peek-app .lib-item:hover {
+  background: var(--surface-hover);
+  border-color: var(--line-subtle);
+}
+.peek-app .lib-tabs .nav-link {
+  background: var(--surface-raised);
+  border-color: transparent;
+}
+.peek-app .lib-tabs .nav-link.active {
+  background: var(--surface-selected);
+  border-color: transparent;
+}
+.peek-app .lib-offcanvas .offcanvas-title {
+  color: var(--text-primary);
+}
+.peek-app .lib-item-desc {
+  color: var(--text-secondary);
+}
+.peek-app .topbar-actions > a {
+  border-radius: 2px;
+  border-color: transparent;
+  color: var(--text-primary);
+  background: var(--surface-panel);
+}
+.peek-app .topbar-actions > a:hover {
+  background: var(--surface-hover);
+  border-color: transparent;
+}
+.peek-app .topbar-actions > .preprint-link {
+  color: var(--accent);
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+}
+.peek-app .topbar-actions > .preprint-link:hover {
+  background: var(--surface-hover);
+}
+
+/* Quiet utility actions stay secondary to the solid design/run buttons. */
+.peek-app .btn[onclick='PEEK.clearForm()'],
+.peek-app .btn[data-bs-target='#helpModal'],
+.peek-app .copy-btn {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-secondary);
+}
+.peek-app .btn[onclick='PEEK.clearForm()']:hover,
+.peek-app .btn[data-bs-target='#helpModal']:hover,
+.peek-app .copy-btn:hover {
+  background: var(--surface-hover);
+  border-color: transparent;
+  color: var(--text-primary);
+}
+.peek-app :is(.btn-secondary, .btn-outline-info, .btn-outline-success) {
+  background: var(--surface-hover);
+  border-color: transparent;
+  color: var(--text-primary);
+}
+.peek-app :is(.btn-secondary, .btn-outline-info, .btn-outline-success):hover {
+  background: var(--surface-panel);
+  border-color: transparent;
+}
+.preprint-reference {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  margin: 0 0 28px;
+}
+.preprint-reference a {
+  color: var(--accent);
+  font-weight: 600;
+}
+.preprint-reference span {
+  color: var(--text-secondary);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .peek-app :is(.form-control, .form-select) {
+    transition: none;
+  }
+}
+
+@media (max-width: 599px) {
+  .peek-app #primerDesignForm > .mb-4 > .row > .col-md-4 {
+    width: 100%;
+  }
+}
+
+/* Headings belong to their content, without separate colored title strips. */
+.peek-app :is(.card-header, .workspace-card > .card-header) {
+  background: transparent;
+  border-bottom: 0;
+  padding: 28px 32px 0;
+}
+.peek-app :is(.card-header h2, .card-header h3) {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.4;
+  margin: 0;
+}
+.peek-app .workspace-card .workspace-body-single > form {
+  padding-top: 24px;
+}
+.peek-app
+  :is(
+    .panel-title,
+    .primer-name,
+    .about-section h2,
+    .nav-section-label,
+    .team-card .role
+  ) {
+  text-transform: none;
+  letter-spacing: 0;
+  font-family: var(--peek-ui-font);
+  color: var(--text-primary);
+  font-size: 16px;
+  font-weight: 600;
+}
+.peek-app .workspace-hero h1 {
+  font-family: var(--peek-ui-font);
+  font-size: clamp(30px, 2.7vw, 38px);
+  font-weight: 600;
+  letter-spacing: -0.5px;
+  line-height: 1.25;
+  margin-bottom: 16px;
+}
+.peek-app .hero-copy > p {
+  font-size: 16px;
+}
+.peek-app :is(.form-label, .mode-option strong, .btn, .mode-tab) {
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.peek-app :is(.form-control, .form-select):not(.font-monospace) {
+  font-family: var(--peek-ui-font);
+}
+.peek-app .btn {
+  box-shadow: none;
+}
+.peek-app .workspace-body > form > button[type='submit']::after {
+  content: none;
+}
+.peek-app .workspace-body > form > button[type='submit'] {
+  width: auto;
+  padding-inline: 24px;
+}
+.peek-app .form-check-input:checked ~ .form-check-label .mode-option {
+  box-shadow: inset 2px 0 var(--accent);
+}
+.peek-app .tool-link.is-active {
+  background: var(--surface-hover);
+  border-color: transparent;
+}
+.peek-app .tool-link:hover {
+  background: var(--surface-hover);
+}
+.peek-app .tool-link.is-active::before {
+  display: none;
+}
+.peek-app .lib-badge {
+  background: var(--surface-hover);
+  color: var(--text-secondary);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.peek-app .lib-item-seq {
+  color: var(--text-secondary);
+}
+.peek-app .about-hero .pill {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: var(--text-secondary);
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 15px;
+}
+.peek-app .team-card {
+  text-align: left;
+}
+.peek-app .team-avatar {
+  margin-left: 0;
+}
+@media (max-width: 699px) {
+  .peek-app :is(.card-header, .workspace-card > .card-header) {
+    padding: 24px 20px 0;
+  }
+}

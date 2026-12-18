@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}Choose a new password - PEEK{% endblock %}
+
+{% block heading %}<section class="tool-heading" aria-labelledby="page-title"><h1 id="page-title">Choose a new password</h1><p>For the PEEK account {{ email }}.</p></section>{% endblock %}
+
+{% block content %}
+<div class="card auth-card">
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('auth.reset_password', token=token) }}" data-peek-nopersist>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="mb-3">
+                <label class="form-label" for="password">New password</label>
+                <input type="password" class="form-control" id="password" name="password" minlength="8" autocomplete="new-password" required autofocus>
+                <div class="form-text">At least 8 characters.</div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="confirm">Confirm new password</label>
+                <input type="password" class="form-control" id="confirm" name="confirm" minlength="8" autocomplete="new-password" required>
+            </div>
+            <button type="submit" class="btn btn-primary w-100">Change password</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

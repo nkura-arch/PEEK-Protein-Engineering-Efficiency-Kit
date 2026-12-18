@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Library - PEEK{% endblock %}
+
+{% macro item_row(item, shared=False) %}
+<div class="library-item">
+    <div>
+        <a class="library-title" href="{{ url_for('library.detail', item_id=item.id) }}">{{ item.title }}</a>
+        <span class="badge bg-info ms-2">{{ tools.get(item.tool, item.tool) }}</span>
+        {% if item.share_token and not shared %}
+        <span class="badge bg-success ms-1" title="A share link is on"><i class="fas fa-link"></i> Shared</span>
+        {% endif %}
+        <div class="library-meta">
+            {% if shared %}Shared by {{ item.owner.name }} · {% endif %}
+            {{ item.summary }}{% if item.summary %} · {% endif %}updated {{ item.updated_at.strftime('%b %d, %Y') }}
+            {% if item.comments %} · {{ item.comments|length }} comment{{ '' if item.comments|length == 1 else 's' }}{% endif %}
+        </div>
+    </div>
+    <div class="text-nowrap">
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('library.open_item', item_id=item.id) }}">
+            Open result
+        </a>
+    </div>
+</div>
+{% endmacro %}
+
+{% block heading %}<section class="tool-heading" aria-labelledby="page-title"><h1 id="page-title">Library</h1><p>Results you've saved from any PEEK tool, and items shared with you.</p></section>{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-10 mx-auto">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h2 class="card-title mb-0">My saved results</h2>
+            </div>
+            <div class="card-body">
+                {% if mine %}
+                    {% for item in mine %}{{ item_row(item) }}{% endfor %}
+                {% else %}
+                    <p class="mb-2">Nothing saved yet.</p>
+                    <p class="text-muted mb-0">
+                        Run <a href="{{ url_for('silent_mutations') }}">Silent Mutations</a>,
+                        <a href="{{ url_for('primer_design') }}">Primer Design</a> or the
+                        <a href="{{ url_for('sequence_visualizer') }}">Sequence Visualizer</a>,
+                        then choose <strong>Save to library</strong> above the results.
+                    </p>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if shared %}
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title mb-0">Shared with me</h2>
+            </div>
+            <div class="card-body">
+                {% for item in shared %}{{ item_row(item, shared=True) }}{% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

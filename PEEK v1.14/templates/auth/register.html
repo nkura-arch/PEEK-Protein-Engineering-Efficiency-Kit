@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Create account - PEEK{% endblock %}
+
+{% block heading %}<section class="tool-heading" aria-labelledby="page-title"><h1 id="page-title">Create an account</h1><p>Free. The tools work without one; an account lets you save and share.</p></section>{% endblock %}
+
+{% block content %}
+<div class="card auth-card">
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('auth.register') }}" data-peek-nopersist>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="next" value="{{ next }}">
+            <div class="mb-3">
+                <label class="form-label" for="name">Name</label>
+                <input type="text" class="form-control" id="name" name="name" value="{{ name }}" maxlength="120" autocomplete="name" required autofocus>
+                <div class="form-text">Shown to people you share with.</div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="email">Email</label>
+                <input type="email" class="form-control" id="email" name="email" value="{{ email }}" maxlength="255" autocomplete="email" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="password">Password</label>
+                <input type="password" class="form-control" id="password" name="password" minlength="8" autocomplete="new-password" required>
+                <div class="form-text">At least 8 characters.</div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="confirm">Confirm password</label>
+                <input type="password" class="form-control" id="confirm" name="confirm" minlength="8" autocomplete="new-password" required>
+            </div>
+            <button type="submit" class="btn btn-primary w-100">Create account</button>
+        </form>
+        <p class="text-center mt-3 mb-0">
+            Already have an account?
+            <a href="{{ url_for('auth.login', next=next) if next else url_for('auth.login') }}">Sign in</a>
+        </p>
+    </div>
+</div>
+{% endblock %}

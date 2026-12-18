@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}History - PEEK{% endblock %}
+
+{% block heading %}<section class="tool-heading" aria-labelledby="page-title"><h1 id="page-title">History</h1><p>Your past runs and the primers they produced. Kept automatically while you're signed in, and visible only to you.</p></section>{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-10 mx-auto">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h2 class="card-title mb-0">Past runs</h2>
+            </div>
+            <div class="card-body">
+                {% if entries %}
+                <div class="mb-3" data-peek-nopersist>
+                    <label class="form-label" for="historyFilter">Find a run or primer</label>
+                    <input type="search" class="form-control" id="historyFilter" placeholder="e.g. BamHI or GGATCC" autocomplete="off">
+                </div>
+                <p class="text-muted" id="historyNoMatch" hidden>No past runs match that.</p>
+
+                {% for entry in entries %}
+                <div class="history-entry" data-search="{{ (tools.get(entry.tool, entry.tool) ~ ' ' ~ entry.summary ~ ' ' ~ entry.primers|map(attribute='seq')|join(' '))|lower }}">
+                    <div class="history-head">
+                        <div>
+                            <span class="badge bg-info">{{ tools.get(entry.tool, entry.tool) }}</span>
+                            <span class="library-meta ms-1">{{ entry.created_at.strftime('%b %d, %Y · %H:%M') }} UTC</span>
+                            {% if entry.summary %}<div class="history-summary">{{ entry.summary }}</div>{% endif %}
+                        </div>
+                        <div class="history-actions" data-peek-nopersist>
+                            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('history.open_entry', entry_id=entry.id) }}">Open result</a>
+                            <form method="POST" action="{{ url_for('history.save_entry', entry_id=entry.id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-sm btn-outline-primary">Save to library</button>
+                            </form>
+                            <form method="POST" action="{{ url_for('history.delete_entry', entry_id=entry.id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-sm btn-outline-secondary" aria-label="Remove this run from history">Remove</button>
+                            </form>
+                        </div>
+                    </div>
+                    {% if entry.primers %}
+                    <ul class="history-primers">
+                        {% for p in entry.primers %}
+                        <li class="history-primer">
+                            <div class="history-primer-text">
+                                <div class="history-primer-label">{{ p.set }} · {{ p.name }} · {{ p.seq|length }} nt{% if p.tm is defined %} · Tm {{ p.tm }} °C{% endif %}</div>
+                                <code>{{ p.seq }}</code>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-secondary history-copy" data-seq="{{ p.seq }}" aria-label="Copy {{ p.name|lower }} primer sequence">Copy</button>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+                </div>
+                {% endfor %}
+
+                <div class="history-footer" data-peek-nopersist>
+                    <small class="text-muted">PEEK keeps your {{ max_entries }} most recent runs. Save a run to your library to keep it for good or share it.</small>
+                    <form method="POST" action="{{ url_for('history.clear') }}" onsubmit="return confirm('Remove all {{ entries|length }} runs from your history? This cannot be undone.');">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">Clear history</button>
+                    </form>
+                </div>
+                {% else %}
+                <p class="mb-2">No past runs yet.</p>
+                <p class="text-muted mb-0">
+                    Run <a href="{{ url_for('silent_mutations') }}">Silent Mutations</a>,
+                    <a href="{{ url_for('primer_design') }}">Primer Design</a> or the
+                    <a href="{{ url_for('sequence_visualizer') }}">Sequence Visualizer</a>
+                    while signed in, and each result will be listed here.
+                </p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+(function () {
+  var filter = document.getElementById('historyFilter');
+  if (filter) {
+    filter.addEventListener('input', function () {
+      var q = filter.value.trim().toLowerCase();
+      var shown = 0;
+      document.querySelectorAll('.history-entry').forEach(function (row) {
+        var match = !q || row.getAttribute('data-search').indexOf(q) !== -1;
+        row.hidden = !match;
+        if (match) shown++;
+      });
+      document.getElementById('historyNoMatch').hidden = shown !== 0;
+    });
+  }
+  document.querySelectorAll('.history-copy').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      if (!navigator.clipboard) return;
+      navigator.clipboard.writeText(btn.getAttribute('data-seq')).then(function () {
+        btn.textContent = 'Copied';
+        setTimeout(function () { btn.textContent = 'Copy'; }, 1500);
+      });
+    });
+  });
+})();
+</script>
+{% endblock %}

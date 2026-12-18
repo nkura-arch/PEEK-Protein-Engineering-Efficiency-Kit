@@ -1,0 +1,23 @@
+PEEK V12 visual assets
+
+static/favicon.svg
+Existing PEEK single-twist DNA icon, retained from the baseline project.
+
+static/dna-glass.webp
+Transparent glass DNA illustration edited with the built-in image-generation
+tool from the previously generated PEEK artwork. Converted to WebP with alpha
+preserved. Decorative artwork, not a scientific diagram.
+
+Background-removal prompt:
+Remove only the dark navy background and dark ambient haze, including spaces
+between the ribbons and rungs. Produce a genuine transparent-background cutout.
+Preserve the diagonal composition, glass shape, icy-blue and silver highlights,
+refractions, fine rungs and proportions. Keep delicate pale blue emitted light
+close to the glass, fading to full transparency. No opaque rectangle, dark
+vignette, black halo, floor, shadow, painted checkerboard or purple.
+
+Typography: Arial, Helvetica Neue, Helvetica and system sans-serif fallbacks;
+system monospace fonts for scientific sequences. No font files are bundled.
+
+The original local Bootstrap stylesheet and existing Bootstrap/Font Awesome
+CDN references are retained. Their upstream licenses continue to apply.

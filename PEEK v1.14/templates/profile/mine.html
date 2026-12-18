@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+
+{% block title %}Your profile - PEEK{% endblock %}
+
+{% block heading %}<section class="tool-heading" aria-labelledby="page-title"><h1 id="page-title">Your profile</h1><p>What people you share with can see about you. Your email address is never shown.</p></section>{% endblock %}
+
+{% block content %}
+{% set person = current_user %}
+{% set f = form if form else {'name': current_user.name, 'role': profile.role, 'affiliation': profile.affiliation, 'bio': profile.bio, 'website': profile.website} %}
+{% set public_checked = (form.get('is_public') == 'on') if form else profile.is_public %}
+<div class="row">
+    <div class="col-lg-7 mx-auto">
+        {% if not editing %}
+        <div class="card mb-4">
+            <div class="card-body">
+                {% set can_change_photo = true %}
+                {% include "profile/_card.html" %}
+                {% if not (profile.role or profile.affiliation or profile.bio or profile.website) %}
+                <p class="profile-empty">Your profile only has your name so far. Add your role, lab and a short bio so collaborators know who you are.</p>
+                {% endif %}
+                <div class="profile-actions">
+                    <a class="btn btn-primary" href="{{ url_for('profiles.mine', edit=1) }}">Edit profile</a>
+                    <a class="btn btn-outline-primary" href="{{ url_for('auth.account') }}">Account &amp; password</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header"><h2 class="card-title mb-0">Who can see this</h2></div>
+            <div class="card-body">
+                {% if profile.is_public %}
+                <p class="mb-2">People you share results with can open your profile from your name. Anyone with this link can see it too:</p>
+                <div class="profile-link-row">
+                    <input type="text" class="form-control" id="profileLink" value="{{ url_for('profiles.public', slug=profile.slug) }}" data-path="{{ url_for('profiles.public', slug=profile.slug) }}" readonly aria-label="Your profile link">
+                    <button type="button" class="btn btn-outline-secondary" id="profileLinkCopy">Copy</button>
+                </div>
+                {% else %}
+                <p class="mb-0">Your profile is hidden. Other people only see your name next to things you share.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><h2 class="card-title mb-0">Your activity</h2></div>
+            <div class="card-body">
+                <p class="library-meta mb-3">Only you can see this.</p>
+                <div class="profile-stats">
+                    <a class="profile-stat" href="{{ url_for('library.index') }}"><strong>{{ stats.saved }}</strong><span>saved in your library</span></a>
+                    <a class="profile-stat" href="{{ url_for('history.index') }}"><strong>{{ stats.runs }}</strong><span>runs in your history</span></a>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="card">
+            <div class="card-header"><h2 class="card-title mb-0">Edit profile</h2></div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('profiles.mine') }}" data-peek-nopersist>
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label" for="name">Name</label>
+                        <input type="text" class="form-control" id="name" name="name" value="{{ f.get('name', '') }}" maxlength="120" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="role">Role <span class="library-meta">(optional)</span></label>
+                        <input type="text" class="form-control" id="role" name="role" value="{{ f.get('role', '') }}" maxlength="120" placeholder="e.g. PhD student, Research technician">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="affiliation">Lab or institution <span class="library-meta">(optional)</span></label>
+                        <input type="text" class="form-control" id="affiliation" name="affiliation" value="{{ f.get('affiliation', '') }}" maxlength="160">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="bio">Short bio <span class="library-meta">(optional, up to {{ max_bio }} characters)</span></label>
+                        <textarea class="form-control" id="bio" name="bio" rows="4" maxlength="{{ max_bio }}">{{ f.get('bio', '') }}</textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="website">Website <span class="library-meta">(optional)</span></label>
+                        <input type="text" class="form-control" id="website" name="website" value="{{ f.get('website', '') }}" maxlength="255" placeholder="https://" inputmode="url" autocomplete="url">
+                    </div>
+                    <div class="form-check mb-4">
+                        <input class="form-check-input" type="checkbox" id="is_public" name="is_public" {% if public_checked %}checked{% endif %}>
+                        <label class="form-check-label" for="is_public">Let other people see my profile</label>
+                        <div class="library-meta">If this is off, people only see your name next to things you share.</div>
+                    </div>
+                    <div class="profile-actions">
+                        <button type="submit" class="btn btn-primary">Save profile</button>
+                        <a class="btn btn-outline-secondary" href="{{ url_for('profiles.mine') }}">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% if not editing %}
+<dialog class="photo-dialog" id="photoDialog" aria-labelledby="photoDialogTitle">
+    <h2 class="photo-dialog-title" id="photoDialogTitle">Change profile photo</h2>
+    <div class="photo-dialog-preview">
+        <span class="profile-avatar profile-avatar-xl{% if current_user.avatar %} has-photo{% endif %}" id="photoPreview" style="--avatar-hue: {{ peek_avatar_hue(current_user) }}">{% if current_user.avatar %}<img src="{{ peek_avatar_url(current_user) }}" alt="">{% else %}{{ peek_initials(current_user.name) }}{% endif %}</span>
+    </div>
+    <p class="library-meta text-center mb-3">JPG, PNG or WebP. It is cropped to a square and shown as a circle.</p>
+    <input type="file" id="photoFile" accept="image/jpeg,image/png,image/webp" hidden>
+    <p class="photo-dialog-error" id="photoError" role="alert" hidden></p>
+    <div class="photo-dialog-actions">
+        <button type="button" class="btn btn-primary" id="photoChoose">Upload photo</button>
+        <button type="button" class="btn btn-primary" id="photoSave" hidden>Save photo</button>
+        <button type="button" class="btn btn-outline-secondary" id="photoCancel">Cancel</button>
+    </div>
+    {% if current_user.avatar %}
+    <form method="POST" action="{{ url_for('profiles.remove_photo') }}" class="photo-dialog-remove" data-peek-nopersist>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-link btn-sm">Remove photo</button>
+    </form>
+    {% endif %}
+</dialog>
+<script>
+(function () {
+    var open = document.getElementById('profilePhotoOpen');
+    var dialog = document.getElementById('photoDialog');
+    if (!open || !dialog || !dialog.showModal) return;
+    var file = document.getElementById('photoFile');
+    var choose = document.getElementById('photoChoose');
+    var save = document.getElementById('photoSave');
+    var preview = document.getElementById('photoPreview');
+    var error = document.getElementById('photoError');
+    var original = preview.innerHTML, hadPhoto = preview.classList.contains('has-photo');
+    var SIZE = 320, blob = null;
+
+    function fail(message) { error.textContent = message; error.hidden = false; }
+    function reset() {
+        blob = null; file.value = ''; error.hidden = true;
+        preview.innerHTML = original; preview.classList.toggle('has-photo', hadPhoto);
+        save.hidden = true; save.disabled = false; save.textContent = 'Save photo';
+        choose.textContent = 'Upload photo'; choose.className = 'btn btn-primary';
+    }
+    open.addEventListener('click', function () { reset(); dialog.showModal(); });
+    document.getElementById('photoCancel').addEventListener('click', function () { dialog.close(); });
+    dialog.addEventListener('click', function (e) { if (e.target === dialog) dialog.close(); });
+    choose.addEventListener('click', function () { file.click(); });
+
+    file.addEventListener('change', function () {
+        var picked = file.files && file.files[0];
+        if (!picked) return;
+        error.hidden = true;
+        if (!/^image\/(jpeg|png|webp)$/.test(picked.type)) { fail('Please choose a JPG, PNG or WebP picture.'); return; }
+        var url = URL.createObjectURL(picked), img = new Image();
+        img.onerror = function () { URL.revokeObjectURL(url); fail("That picture couldn't be opened. Try another one."); };
+        img.onload = function () {
+            // Shrink to a small square in the browser, so only a small file is sent.
+            var side = Math.min(img.naturalWidth, img.naturalHeight);
+            var canvas = document.createElement('canvas');
+            canvas.width = canvas.height = SIZE;
+            var ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, SIZE, SIZE);
+            ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, SIZE, SIZE);
+            URL.revokeObjectURL(url);
+            canvas.toBlob(function (result) {
+                if (!result) { fail("That picture couldn't be prepared. Try another one."); return; }
+                blob = result;
+                var shown = new Image();
+                shown.alt = '';
+                shown.src = canvas.toDataURL('image/jpeg', 0.88);
+                preview.innerHTML = ''; preview.appendChild(shown); preview.classList.add('has-photo');
+                save.hidden = false;
+                choose.textContent = 'Choose a different photo'; choose.className = 'btn btn-outline-primary';
+            }, 'image/jpeg', 0.88);
+        };
+        img.src = url;
+    });
+
+    save.addEventListener('click', function () {
+        if (!blob) return;
+        save.disabled = true; save.textContent = 'Saving…'; error.hidden = true;
+        var body = new FormData();
+        body.append('photo', blob, 'photo.jpg');
+        var token = document.querySelector('meta[name="csrf-token"]');
+        fetch("{{ url_for('profiles.upload_photo') }}", {
+            method: 'POST', body: body, credentials: 'same-origin',
+            headers: { 'X-CSRFToken': token ? token.content : '' }
+        }).then(function (r) {
+            return r.json().catch(function () { return {}; }).then(function (data) {
+                if (r.ok && data.ok) { window.location.reload(); return; }
+                throw new Error(data.error || "The photo couldn't be saved. Please try again.");
+            });
+        }).catch(function (e) {
+            save.disabled = false; save.textContent = 'Save photo';
+            fail(e.message || "The photo couldn't be saved. Please try again.");
+        });
+    });
+})();
+</script>
+{% endif %}
+<script>
+(function () {
+    var button = document.getElementById('profileLinkCopy');
+    var input = document.getElementById('profileLink');
+    if (!button || !input) return;
+    // Show the full address as the visitor's browser sees it.
+    input.value = window.location.origin + input.getAttribute('data-path');
+    button.addEventListener('click', function () {
+        input.select();
+        var done = function () { button.textContent = 'Copied'; setTimeout(function () { button.textContent = 'Copy'; }, 1500); };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(input.value).then(done, function () { document.execCommand('copy'); done(); });
+        } else { document.execCommand('copy'); done(); }
+    });
+})();
+</script>
+{% endblock %}

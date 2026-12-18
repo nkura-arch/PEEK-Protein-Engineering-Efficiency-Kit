@@ -1,0 +1,67 @@
+def design_enzyme_insertion_primers(dna, position, enzyme_seq, min_tm=55, max_tm=72):
+    """
+    Design primers for inserting an enzyme site at a specific cut site.
+    
+    Forward primer:
+        - Starts with the enzyme sequence as the 5' tail
+        - Extends downstream to reach optimal Tm
+    Reverse primer:
+        - Starts at cut site, extends upstream (left)
+        - Takes reverse complement
+        - Optimized for Tm
+    
+    Parameters:
+        dna (str): full DNA sequence
+        position (int): 1-based cut site
+        enzyme_seq (str): sequence of enzyme site to insert
+        min_tm, max_tm: desired Tm range for primers
+    Returns:
+        dict with primers, Tm, GC%, homology arms
+    """
+    pos = position - 1  # convert to 0-based index
+    arm_len = 20
+
+    # Homology arms
+    left_arm = dna[max(0, pos - arm_len):pos]
+    right_arm = dna[pos:pos + arm_len]
+    homology_full = left_arm + enzyme_seq + right_arm
+
+    # Helper function to extend a primer to target Tm
+    def extend_primer(seq, desired_tm_range=(min_tm, max_tm)):
+        primer_len = 18
+        max_len = 40
+        while primer_len <= min(max_len, len(seq)):
+            candidate = seq[:primer_len]
+            tm, gc = tm_nn_neb(candidate)
+            if desired_tm_range[0] <= tm <= desired_tm_range[1]:
+                return candidate, tm, gc
+            primer_len += 1
+        tm, gc = tm_nn_neb(seq[:min(max_len, len(seq))])
+        return seq[:min(max_len, len(seq))], tm, gc
+
+    # Forward primer: enzyme sequence as 5' tail, extend downstream
+    f_seq = enzyme_seq + dna[pos:pos + arm_len]
+    f_primer, f_tm, f_gc = extend_primer(f_seq)
+
+    # Reverse primer: upstream sequence (left arm), reverse complement
+    r_seq = dna[max(0, pos - arm_len):pos][::-1]  # reversed left arm
+    r_primer, r_tm, r_gc = extend_primer(reverse_complement(r_seq))
+
+    avg_tm = (f_tm + r_tm) / 2
+    recommended_anneal = avg_tm - 3
+
+    return {
+        'left_arm': left_arm,
+        'enzyme_seq': enzyme_seq,
+        'right_arm': right_arm,
+        'homology_full': homology_full,
+        'f_primer': f_primer,
+        'r_primer': r_primer,
+        'f_tm': round(f_tm, 1),
+        'r_tm': round(r_tm, 1),
+        'f_gc': round(f_gc, 1),
+        'r_gc': round(r_gc, 1),
+        'avg_tm': round(avg_tm, 1),
+        'recommended_anneal': int(round(recommended_anneal)),
+        'insertion_point': f"Position {position} in sequence"
+    }

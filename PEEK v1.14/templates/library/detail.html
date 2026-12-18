@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+
+{% block title %}{{ item.title }} - PEEK{% endblock %}
+
+{% block heading %}<section class="tool-heading" aria-labelledby="page-title"><h1 id="page-title">{{ item.title }}</h1><p>{{ tool_label }}{% if item.summary %} · {{ item.summary }}{% endif %} · {% if role == 'owner' %}yours{% else %}shared by {{ item.owner.name }}{% endif %} · updated {{ item.updated_at.strftime('%b %d, %Y') }}</p></section>{% endblock %}
+
+{% block content %}
+<div data-peek-nopersist>
+<p class="mb-3"><a href="{{ url_for('library.index') }}"><i class="fas fa-arrow-left me-1"></i>Library</a></p>
+
+<div class="row g-4">
+    <!-- Item -->
+    <div class="col-lg-7">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h2 class="card-title mb-0">Saved result</h2>
+            </div>
+            <div class="card-body">
+                <a class="btn btn-primary mb-4" href="{{ url_for('library.open_item', item_id=item.id) }}">
+                    Open result
+                </a>
+
+                <form method="POST" action="{{ url_for('library.edit', item_id=item.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label" for="title">Title</label>
+                        <input type="text" class="form-control" id="title" name="title" value="{{ item.title }}" maxlength="200" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="notes">Notes</label>
+                        <textarea class="form-control" id="notes" name="notes" rows="4" maxlength="5000" placeholder="What is this for? Order status, construct name, anything worth remembering.">{{ item.notes }}</textarea>
+                    </div>
+                    <button type="submit" class="btn btn-outline-primary">Save changes</button>
+                </form>
+
+                <details class="mt-4">
+                    <summary>Saved inputs</summary>
+                    <p class="form-text">PEEK stores the exact inputs and re-runs them when you open the result, so it always reproduces.</p>
+                    <table class="table table-sm saved-inputs">
+                        <tbody>
+                        {% for key, value in item.inputs.items()|sort %}
+                            <tr>
+                                <td class="text-nowrap">{{ key }}</td>
+                                <td class="font-monospace">{{ value|truncate(160, True) }}</td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </details>
+            </div>
+        </div>
+
+        <!-- Comments -->
+        <div class="card" id="comments">
+            <div class="card-header">
+                <h2 class="card-title mb-0">Comments</h2>
+            </div>
+            <div class="card-body">
+                {% for c in item.comments %}
+                <div class="comment">
+                    <div class="comment-meta"><strong>{% set u = peek_profile_url(c.user) %}{% if u %}<a href="{{ u }}">{{ c.user.name }}</a>{% else %}{{ c.user.name }}{% endif %}</strong> · {{ c.created_at.strftime('%b %d, %Y %H:%M') }} UTC</div>
+                    <div class="comment-body">{{ c.body }}</div>
+                </div>
+                {% else %}
+                <p class="text-muted">No comments yet.</p>
+                {% endfor %}
+                <form method="POST" action="{{ url_for('library.comment', item_id=item.id) }}" class="mt-3">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-2">
+                        <label class="form-label" for="body">Add a comment</label>
+                        <textarea class="form-control" id="body" name="body" rows="2" maxlength="2000" required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-outline-primary btn-sm">Post comment</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sharing -->
+    <div class="col-lg-5">
+        {% if role == 'owner' %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h2 class="card-title mb-0">Share link</h2>
+            </div>
+            <div class="card-body">
+                <p class="form-text mt-0">Anyone with the link can see this result, no account needed.</p>
+                {% if share_url %}
+                    <div class="input-group mb-3">
+                        <input type="text" class="form-control font-monospace" value="{{ share_url }}" readonly onclick="this.select()" aria-label="Share link">
+                        <button type="button" class="btn btn-outline-primary copy-btn" data-copy="{{ share_url }}"><i class="fas fa-copy"></i> Copy</button>
+                    </div>
+                    <form method="POST" action="{{ url_for('library.share', item_id=item.id) }}" class="mb-3">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="action" value="mode">
+                        <label class="form-label" for="mode">People with the link can</label>
+                        <div class="input-group">
+                            <select class="form-select" id="mode" name="mode">
+                                <option value="view" {% if item.share_mode == 'view' %}selected{% endif %}>View and save their own copy</option>
+                                <option value="edit" {% if item.share_mode == 'edit' %}selected{% endif %}>Also join as collaborators (sign-in required)</option>
+                            </select>
+                            <button type="submit" class="btn btn-outline-primary">Apply</button>
+                        </div>
+                    </form>
+                    <form method="POST" action="{{ url_for('library.share', item_id=item.id) }}" class="d-inline">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="action" value="disable">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">Turn link off</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('library.share', item_id=item.id) }}" class="d-inline">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="action" value="regenerate">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary" title="The current link stops working">New link</button>
+                    </form>
+                {% else %}
+                    <p class="text-muted">This item is private. Only you{% if item.collaborators %} and your collaborators{% endif %} can see it.</p>
+                    <form method="POST" action="{{ url_for('library.share', item_id=item.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="action" value="enable">
+                        <input type="hidden" name="mode" value="view">
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-link me-1"></i>Create share link</button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="card mb-4">
+            <div class="card-header">
+                <h2 class="card-title mb-0">People</h2>
+            </div>
+            <div class="card-body">
+                <p class="form-text mt-0">Collaborators can edit the title and notes, update the run and comment.</p>
+                <div class="library-item">
+                    <div>{% set u = peek_profile_url(item.owner) %}{% if u %}<a href="{{ u }}">{{ item.owner.name }}</a>{% else %}{{ item.owner.name }}{% endif %} <span class="library-meta">· owner</span></div>
+                </div>
+                {% for c in item.collaborators %}
+                <div class="library-item">
+                    <div>{% set u = peek_profile_url(c.user) %}{% if u %}<a href="{{ u }}">{{ c.user.name }}</a>{% else %}{{ c.user.name }}{% endif %} <span class="library-meta">· collaborator</span></div>
+                    {% if role == 'owner' or c.user_id == current_user.id %}
+                    <form method="POST" action="{{ url_for('library.remove_collaborator', item_id=item.id, user_id=c.user_id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">{{ 'Leave' if c.user_id == current_user.id else 'Remove' }}</button>
+                    </form>
+                    {% endif %}
+                </div>
+                {% endfor %}
+
+                {% for inv in invites %}
+                <div class="library-item">
+                    <div>{{ inv.recipient.name }} <span class="library-meta">· invited, waiting for their answer</span></div>
+                    <form method="POST" action="{{ url_for('inbox.withdraw', message_id=inv.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="next" value="item">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">Withdraw</button>
+                    </form>
+                </div>
+                {% endfor %}
+
+                {% if role == 'owner' %}
+                <form method="POST" action="{{ url_for('library.invite', item_id=item.id) }}" class="mt-3">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <label class="form-label" for="invite_email">Send to someone's inbox</label>
+                    <input type="email" class="form-control mb-2" id="invite_email" name="email" placeholder="colleague@lab.edu" required>
+                    <select class="form-select mb-2" name="how" aria-label="How to share">
+                        <option value="collaborator">Invite as collaborator (can edit and comment once they accept)</option>
+                        <option value="copy">Send a copy (they get their own)</option>
+                    </select>
+                    <textarea class="form-control mb-2" name="message" rows="2" maxlength="1000" placeholder="Add a message (optional)" aria-label="Message"></textarea>
+                    <button type="submit" class="btn btn-outline-primary">Send</button>
+                    <div class="form-text">They need a PEEK account with this email. It shows up in their PEEK inbox.</div>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('library.copy', item_id=item.id) }}" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="fas fa-copy me-1"></i>Duplicate</button>
+                </form>
+                {% if role == 'owner' %}
+                <form method="POST" action="{{ url_for('library.delete', item_id=item.id) }}" class="d-inline"
+                      onsubmit="return confirm('Delete this item for everyone? This cannot be undone.');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fas fa-trash me-1"></i>Delete</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+{% endblock %}

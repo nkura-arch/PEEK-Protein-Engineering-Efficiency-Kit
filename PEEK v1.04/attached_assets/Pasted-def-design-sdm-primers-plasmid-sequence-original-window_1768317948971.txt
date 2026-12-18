@@ -1,0 +1,73 @@
+def design_sdm_primers(plasmid_sequence, original_window, mutated_window, position=None, enzyme_name=None):
+    dna = plasmid_sequence.upper()
+    orig = original_window.upper().replace(" ", "")
+    mut = mutated_window.upper().replace(" ", "")
+
+    window_start = dna.find(orig)
+    if window_start == -1:
+        raise ValueError("Original window not found in plasmid")
+
+    diff_indices = [i for i in range(len(orig)) if orig[i] != mut[i]]
+    if not diff_indices:
+        raise ValueError("No mutation detected")
+
+    first_mut = diff_indices[0]
+    last_mut = diff_indices[-1] + 1
+
+    mut_start_abs = window_start + first_mut
+    mut_end_abs = window_start + last_mut
+
+    mut_segment = mut[first_mut:last_mut]
+    orig_segment = orig[first_mut:last_mut]
+
+    fwd_primer = None
+    for flank in range(10, 20):
+        start = mut_start_abs - flank
+        end = mut_end_abs + flank
+
+        if start < 0 or end > len(dna):
+            continue
+
+        fwd_primer = (
+            dna[start:mut_start_abs] +
+            mut_segment +
+            dna[mut_end_abs:end]
+        )
+
+        tm_fwd, gc_fwd = tm_nn_neb(fwd_primer)
+
+        if 25 <= len(fwd_primer) <= 45 and tm_fwd >= 60:
+            break
+
+    if fwd_primer is None:
+        raise ValueError("Could not design suitable forward primer")
+
+    # 🔑 CORRECT reverse primer logic
+    # Take the TOP strand upstream of forward primer start
+    rev_template = dna[start:start + len(fwd_primer)]
+
+    # Complement only (Benchling bottom strand), written 5'→3'
+    rev_primer = complement(rev_template[::-1])
+
+    tm_rev, gc_rev = tm_nn_neb(rev_primer)
+
+    avg_tm = round((tm_fwd + tm_rev) / 2, 1)
+    tm_diff = round(abs(tm_fwd - tm_rev), 1)
+
+    label = f"SDM for {enzyme_name}" if enzyme_name else "Silent Substitution"
+
+    return {
+        'enzyme_name': label,
+        'f_primer': fwd_primer,
+        'r_primer': rev_primer,
+        'f_tm': tm_fwd,
+        'r_tm': tm_rev,
+        'f_gc': gc_fwd,
+        'r_gc': gc_rev,
+        'avg_tm': avg_tm,
+        'tm_diff': tm_diff,
+        'recommended_anneal': int(round(avg_tm + 3)),
+        'mutation_region': f"Position {mut_start_abs + 1}–{mut_end_abs}: {orig_segment} → {mut_segment}",
+        'original_seq': orig_segment,
+        'mutated_seq': mut_segment,
+    }

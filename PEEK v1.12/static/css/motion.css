@@ -1,0 +1,116 @@
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.topbar-actions > a {
+  color: #b9cde0;
+  border: 1px solid #85b9e329;
+  border-radius: 7px;
+  padding: 7px 11px;
+  font: inherit;
+  font-size: 12px;
+  background: #82b6df06;
+  text-decoration: none;
+  min-height: 36px;
+}
+.topbar-actions > a:hover {
+  background: #82b6df14;
+  border-color: #85b9e355;
+  color: #e4f3ff;
+}
+.hero-art {
+  animation: none !important;
+  translate: 0 var(--hero-parallax, 0px);
+}
+.hero-art-frame {
+  isolation: isolate;
+}
+.peek-app[data-motion="on"] .ambient-background {
+  translate: 0 var(--ambient-parallax, 0px);
+  inset: -22px 0;
+}
+.peek-app[data-motion="on"] .btn,
+.peek-app[data-motion="on"] .tool-link,
+.peek-app[data-motion="on"] .mode-tab {
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.16s ease,
+    color 0.18s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .peek-app[data-motion="on"] .btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+  .peek-app[data-motion="on"] .tool-link:hover {
+    transform: none;
+  }
+  .peek-app[data-motion="on"] .mode-tab:hover {
+    transform: translateY(-1px);
+  }
+}
+.peek-app[data-motion="on"] .btn:active:not(:disabled),
+.peek-app[data-motion="on"] .mode-tab:active {
+  transform: translateY(1px) scale(0.985);
+}
+.peek-app[data-motion="on"] .form-check-input {
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+.peek-app[data-motion="on"] .form-switch .form-check-input {
+  transition:
+    background-position 0.18s ease,
+    background-color 0.18s ease,
+    border-color 0.18s ease;
+}
+.peek-app[data-motion="on"] .mode-option {
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+.peek-app[data-motion="on"] .advanced-settings[open] .advanced-content {
+  animation: detail-settle 0.2s ease-out;
+}
+@keyframes detail-settle {
+  from {
+    transform: translateY(-3px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+.peek-app[data-motion="off"] .btn,
+.peek-app[data-motion="off"] .tool-link,
+.peek-app[data-motion="off"] .mode-tab,
+.peek-app[data-motion="off"] .mode-option,
+.peek-app[data-motion="off"] .form-check-input {
+  transition: none !important;
+  transform: none !important;
+}
+.peek-app[data-motion="off"] .hero-art,
+.peek-app[data-motion="off"] .ambient-background {
+  translate: none;
+}
+@media (max-width: 699px) {
+  .topbar-actions {
+    gap: 6px;
+  }
+  .topbar-actions > a {
+    display: none;
+  }
+  .workspace-topbar {
+    min-height: 58px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .peek-app .hero-art,
+  .peek-app .ambient-background {
+    translate: none !important;
+  }
+}

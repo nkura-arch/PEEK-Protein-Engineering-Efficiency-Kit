@@ -1,0 +1,628 @@
+{% extends "base.html" %}
+
+{% block title %}Primer Design - PEEK{% endblock %}
+
+{% block content %}
+<script>
+  // Default example for this tab (shared DNA carries across tabs).
+  window.PEEK_EXAMPLE = {
+    dna: 'ATGGCTAGCAAAGGCGAAGAACTGTTTACCGGCGTTGTTCCGATTCTGGTTGAACTGGATGGCGATGTTAACGGCCATAAATTTAGCGTG',
+    pos: '45'
+  };
+</script>
+<style>
+    .mode-option {
+        border: 1.5px solid var(--peek-border);
+        border-radius: 0.5rem;
+        padding: 1.25rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        background: rgba(59, 130, 246, 0.03);
+    }
+
+    .form-check-input:checked ~ .form-check-label .mode-option {
+        background: linear-gradient(135deg, rgba(59, 130, 246, 0.15), rgba(74, 159, 212, 0.15));
+        border-color: var(--peek-primary);
+        box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15);
+    }
+
+    .form-check-label {
+        cursor: pointer;
+        margin-bottom: 0;
+    }
+
+    .mode-icon {
+        font-size: 1.5rem;
+        color: var(--peek-primary);
+        margin-bottom: 0.5rem;
+    }
+
+    .primer-output {
+        background: linear-gradient(135deg, #11202e, #0b1722);
+        border: 1.5px solid var(--peek-border);
+        border-radius: 0.5rem;
+        padding: 1.5rem;
+        margin-top: 1rem;
+    }
+
+    .primer-display {
+        margin-bottom: 1.5rem;
+    }
+
+    .primer-name {
+        font-weight: 700;
+        color: var(--peek-primary);
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.75px;
+        margin-bottom: 0.75rem;
+    }
+</style>
+
+<div class="row">
+    <div class="col-lg-10 mx-auto">
+        <div class="card">
+            <div class="card-header">
+                <div>
+                    <h2 class="card-title mb-0">
+                        
+                        Primer Designer
+                    </h2>
+                    <small>Design primers for enzyme insertion or amino acid insertion</small>
+                </div>
+            </div>
+            <div class="card-body">
+                <form method="POST" id="primerDesignForm">
+                    <!-- Mode Selection -->
+                    <div class="mb-4">
+                        <label class="form-label">Design Mode</label>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="mode" id="enzyme_mode" 
+                                           value="enzyme" {% if mode == 'enzyme' or not mode %}checked{% endif %}>
+                                    <label class="form-check-label" for="enzyme_mode">
+                                        <div class="mode-option">
+                                            <div class="mode-icon"><i class="fas fa-cut"></i></div>
+                                            <strong>Enzyme Insertion</strong>
+                                            <div class="text-muted small" style="margin-top: 0.5rem;">Insert restriction enzyme recognition sites</div>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="mode" id="insert_mode" 
+                                           value="insert" {% if mode == 'insert' %}checked{% endif %}>
+                                    <label class="form-check-label" for="insert_mode">
+                                        <div class="mode-option">
+                                            <div class="mode-icon"><i class="fas fa-plus"></i></div>
+                                            <strong>Amino Acid Insertion</strong>
+                                            <div class="text-muted small" style="margin-top: 0.5rem;">Insert amino acid sequences with homology arms</div>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Common Inputs -->
+                    <div class="mb-3">
+                        <label for="dna" class="form-label">DNA Sequence</label>
+                        <textarea class="form-control font-monospace" id="dna" name="dna" rows="4" 
+                                  placeholder="Enter DNA sequence (uppercase ATCG only)" required>{{ dna or '' }}</textarea>
+                        <div class="form-text">Full DNA sequence in uppercase (A, T, C, G)</div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="pos" class="form-label">Insertion Position (1-based)</label>
+                                <input type="number" class="form-control" id="pos" name="pos" 
+                                       value="{{ pos or '' }}" min="1" required>
+                                <div class="form-text">Position where insertion will occur</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Enzyme Mode Specific -->
+                    <div id="enzyme_options" {% if mode == 'insert' %}style="display: none;"{% endif %}>
+                        <div class="mb-3">
+                            <label for="enzyme_name" class="form-label">Select Enzyme</label>
+                            <select class="form-select" id="enzyme_name" name="enzyme_name">
+                                <option value="">Choose an enzyme...</option>
+                                {% if available_enzymes %}
+                                    {% for name, site in available_enzymes.items() %}
+                                        <option value="{{ name }}" {% if enzyme_name == name %}selected{% endif %}>{{ name }} - {{ site }}</option>
+                                    {% endfor %}
+                                {% endif %}
+                            </select>
+                            <div class="form-text">Only enzymes not already present in your sequence are shown</div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="owned_enzymes" class="form-label">Your Enzymes (optional)</label>
+                            <textarea class="form-control" id="owned_enzymes" name="owned_enzymes" rows="2" placeholder="Enter enzyme names separated by commas or newlines">{{ owned_enzymes or '' }}</textarea>
+                            <div class="form-text">Paste enzyme names you own to filter the dropdown (e.g., EcoRI, BamHI). Matching enzymes will be shown first.</div>
+                        </div>
+                    </div>
+
+                    <!-- Insert Mode Specific -->
+                    <div id="insert_options" {% if mode != 'insert' %}style="display: none;"{% endif %}>
+                        <div class="mb-3">
+                            <label for="aa_seq" class="form-label">Amino Acid Sequence</label>
+                            <textarea class="form-control font-monospace" id="aa_seq" name="aa_seq" rows="3"
+                                      placeholder="Enter amino acid sequence (e.g., MVLSPADKTNVKAAW)">{{ aa_seq or '' }}</textarea>
+                            <div class="form-text">Single letter amino acid codes</div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="motif_select" class="form-label">Quick Insert (Motif Library)</label>
+                            <select id="motif_select" class="form-select" onchange="selectMotif(this)">
+                                <option value="">Choose a motif...</option>
+                                {% set categories = ['purification','cleavage','linker','combination'] %}
+                                {% for cat in categories %}
+                                    <optgroup label="{{ cat|capitalize }}">
+                                        {% for key,motif in motif_library.items() %}
+                                            {% if motif.category == cat %}
+                                                <option value="{{ motif.sequence }}" data-description="{{ motif.description }}">{{ motif.name }} ({{ motif.sequence }}){% if motif.preferred_position %} — {{ motif.preferred_position }}{% endif %}</option>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </optgroup>
+                                {% endfor %}
+                            </select>
+                            <div id="motif_desc" class="form-text text-muted mt-1"></div>
+                        </div>
+                        
+                        <hr class="my-4">
+                        <h6 class="text-muted mb-3">Optional: Add Enzyme Site</h6>
+                        
+                        <div class="mb-3">
+                            <label for="insert_enzyme_name" class="form-label">Select Enzyme (optional)</label>
+                            <select class="form-select" id="insert_enzyme_name" name="insert_enzyme_name">
+                                <option value="">No enzyme - AA insertion only</option>
+                                {% if available_enzymes %}
+                                    {% for name, site in available_enzymes.items() %}
+                                        <option value="{{ name }}" {% if insert_enzyme_name == name %}selected{% endif %}>{{ name }} - {{ site }}</option>
+                                    {% endfor %}
+                                {% endif %}
+                            </select>
+                            <div class="form-text">Select an enzyme to also design primers for enzyme site insertion at the same position</div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="insert_owned_enzymes" class="form-label">Your Enzymes (optional)</label>
+                            <textarea class="form-control" id="insert_owned_enzymes" name="insert_owned_enzymes" rows="2" placeholder="Enter enzyme names separated by commas or newlines">{{ insert_owned_enzymes or '' }}</textarea>
+                            <div class="form-text">Paste enzyme names you own to filter the dropdown (e.g., EcoRI, BamHI)</div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="PEEK.loadExample()">Load example</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="PEEK.clearForm()">Clear fields</button>
+                        <span class="text-muted" style="font-size:.8rem;">New here? Load an example to see how PEEK works.</span>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        Design Primers
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Persisted across navigation: stays visible until the next run. -->
+        <div id="peekResults" data-peek-page="primer">
+
+        <!-- Enzyme Results -->
+        {% if enzyme_result %}
+        <div class="card mt-4">
+            <div class="card-header">
+                <h3 class="card-title mb-0">
+
+                    Enzyme Insertion Results
+                </h3>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h5>Forward Primer (+ {{ enzyme_result.enzyme_name }} site)</h5>
+                        <div class="primer-display">
+                            <div class="font-monospace bg-light text-dark p-2 rounded">
+                                <span class="text-primary fw-bold">{{ enzyme_result.enzyme_site }}</span><span>{{ enzyme_result.f_binding_tail }}</span>
+                            </div>
+                            <div class="mt-2">
+                                <span class="badge bg-secondary">Length: {{ enzyme_result.f_primer|length }}</span>
+                                <span class="badge bg-info">GC: {{ enzyme_result.f_gc }}%</span>
+                                <span class="badge bg-warning text-dark">Full Tm: {{ enzyme_result.f_tm }}°C</span>
+                                {% if enzyme_result.f_binding_tm is not none %}
+                                <span class="badge {% if enzyme_result.f_binding_tm >= 55 %}bg-success{% else %}bg-danger{% endif %} ms-1"
+                                      title="Tm of genomic binding tail only (excluding enzyme site overhang)">
+                                    Tail Tm: {{ enzyme_result.f_binding_tm }}°C
+                                </span>
+                                {% if enzyme_result.f_binding_tm < 55 %}
+                                <div class="mt-1 small text-warning">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                    Binding tail Tm {{ enzyme_result.f_binding_tm }}°C is below the 55°C minimum — primer may not anneal reliably. Consider using a longer flanking region.
+                                </div>
+                                {% endif %}
+                                {% endif %}
+                                <button class="btn btn-sm btn-outline-primary ms-2 copy-btn"
+                                        data-copy="{{ enzyme_result.f_primer }}">
+                                    <i class="fas fa-copy"></i> Copy
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <h5>Reverse Primer (no RE site)</h5>
+                        <div class="primer-display">
+                            <div class="font-monospace bg-light text-dark p-2 rounded">
+                                {{ enzyme_result.r_primer }}
+                            </div>
+                            <div class="mt-2">
+                                <span class="badge bg-secondary">Length: {{ enzyme_result.r_primer|length }}</span>
+                                <span class="badge bg-info">GC: {{ enzyme_result.r_gc }}%</span>
+                                <span class="badge bg-warning text-dark">Tm: {{ enzyme_result.r_tm }}°C</span>
+                                <button class="btn btn-sm btn-outline-primary ms-2 copy-btn" 
+                                        data-copy="{{ enzyme_result.r_primer }}">
+                                    <i class="fas fa-copy"></i> Copy
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-4 p-3 bg-dark rounded">
+                    <div class="row text-center">
+                        <div class="col-md-4">
+                            <h6 class="text-info">Average Tm</h6>
+                            <span class="h4">{{ enzyme_result.avg_tm }}°C</span>
+                        </div>
+                        <div class="col-md-4">
+                            <h6 class="text-success">Recommended Annealing</h6>
+                            <span class="h4">{{ enzyme_result.recommended_anneal }}°C</span>
+                        </div>
+                        <div class="col-md-4">
+                            <h6 class="text-warning">Insertion Point</h6>
+                            <span class="small">{{ enzyme_result.insertion_point }}</span>
+                            <button class="btn btn-sm btn-outline-light ms-2 copy-btn" 
+                                    data-copy="{{ enzyme_result.insertion_point }}">
+                                <i class="fas fa-copy"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Enzyme Insertion Results (from AA Insert page) -->
+        {% if insert_enzyme_result %}
+        <div class="card mt-4">
+            <div class="card-header bg-success bg-opacity-10">
+                <h3 class="card-title mb-0">
+                    
+                    Enzyme Insertion Primers ({{ insert_enzyme_result.enzyme_name }})
+                </h3>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h5>Forward Primer (+ {{ insert_enzyme_result.enzyme_name }} site)</h5>
+                        <div class="primer-display">
+                            <div class="font-monospace bg-light text-dark p-2 rounded">
+                                <span class="text-primary fw-bold">{{ insert_enzyme_result.enzyme_site }}</span><span>{{ insert_enzyme_result.f_binding_tail }}</span>
+                            </div>
+                            <div class="mt-2">
+                                <span class="badge bg-secondary">Length: {{ insert_enzyme_result.f_primer|length }}</span>
+                                <span class="badge bg-info">GC: {{ insert_enzyme_result.f_gc }}%</span>
+                                <span class="badge bg-warning text-dark">Full Tm: {{ insert_enzyme_result.f_tm }}°C</span>
+                                {% if insert_enzyme_result.f_binding_tm is not none %}
+                                <span class="badge {% if insert_enzyme_result.f_binding_tm >= 55 %}bg-success{% else %}bg-danger{% endif %} ms-1"
+                                      title="Tm of genomic binding tail only (excluding enzyme site overhang)">
+                                    Tail Tm: {{ insert_enzyme_result.f_binding_tm }}°C
+                                </span>
+                                {% if insert_enzyme_result.f_binding_tm < 55 %}
+                                <div class="mt-1 small text-warning">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                    Binding tail Tm {{ insert_enzyme_result.f_binding_tm }}°C is below the 55°C minimum — primer may not anneal reliably.
+                                </div>
+                                {% endif %}
+                                {% endif %}
+                                <button class="btn btn-sm btn-outline-primary ms-2 copy-btn"
+                                        data-copy="{{ insert_enzyme_result.f_primer }}">
+                                    <i class="fas fa-copy"></i> Copy
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <h5>Reverse Primer</h5>
+                        <div class="primer-display">
+                            <div class="font-monospace bg-light text-dark p-2 rounded">
+                                {{ insert_enzyme_result.r_primer }}
+                            </div>
+                            <div class="mt-2">
+                                <span class="badge bg-secondary">Length: {{ insert_enzyme_result.r_primer|length }}</span>
+                                <span class="badge bg-info">GC: {{ insert_enzyme_result.r_gc }}%</span>
+                                <span class="badge bg-warning text-dark">Tm: {{ insert_enzyme_result.r_tm }}°C</span>
+                                <button class="btn btn-sm btn-outline-primary ms-2 copy-btn" 
+                                        data-copy="{{ insert_enzyme_result.r_primer }}">
+                                    <i class="fas fa-copy"></i> Copy
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-4 p-3 bg-dark rounded">
+                    <div class="row text-center">
+                        <div class="col-md-4">
+                            <h6 class="text-info">Average Tm</h6>
+                            <span class="h4">{{ insert_enzyme_result.avg_tm }}°C</span>
+                        </div>
+                        <div class="col-md-4">
+                            <h6 class="text-success">Recommended Annealing</h6>
+                            <span class="h4">{{ insert_enzyme_result.recommended_anneal }}°C</span>
+                        </div>
+                        <div class="col-md-4">
+                            <h6 class="text-warning">Enzyme Site</h6>
+                            <span class="font-monospace">{{ insert_enzyme_result.insert_seq }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Insert Results -->
+        {% if insert_result %}
+        <div class="card mt-4">
+            <div class="card-header">
+                <h3 class="card-title mb-0">
+                    
+                    Amino Acid Insertion Design
+                </h3>
+            </div>
+            <div class="card-body">
+                <!-- Homology Arms -->
+                <div class="mb-4">
+                    <h5>Homology Arms Design</h5>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <label class="form-label text-muted">Left Arm ({{ insert_result.left_arm|length }} nt)</label>
+                            <div class="font-monospace bg-light text-dark p-2 rounded small">
+                                {{ insert_result.left_arm }}
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label text-muted">Insert ({{ insert_result.insert_nt|length }} nt)</label>
+                            <div class="font-monospace bg-warning text-dark p-2 rounded small" style="word-break: break-all;">
+                                {{ insert_result.insert_nt }}
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label text-muted">Right Arm ({{ insert_result.right_arm|length }} nt)</label>
+                            <div class="font-monospace bg-light text-dark p-2 rounded small">
+                                {{ insert_result.right_arm }}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <label class="form-label">Combined Sequence (for synthesis)</label>
+                        <div class="font-monospace bg-dark text-light p-2 rounded small" style="word-break: break-all;">
+                            {{ insert_result.homology_full }}
+                            <button class="btn btn-sm btn-outline-light ms-2 copy-btn" 
+                                    data-copy="{{ insert_result.homology_full }}">
+                                <i class="fas fa-copy"></i> Copy
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Primers -->
+                <div class="row">
+                    <div class="col-md-6">
+                        <h5>Forward Primer (right of insert)</h5>
+                        <div class="primer-display">
+                            <div class="font-monospace bg-light text-dark p-2 rounded">
+                                {{ insert_result.f_primer }}
+                            </div>
+                            <div class="mt-2">
+                                <span class="badge bg-secondary">Length: {{ insert_result.f_primer|length }}</span>
+                                <span class="badge bg-info">GC: {{ insert_result.f_gc }}%</span>
+                                <span class="badge bg-warning text-dark">Tm: {{ insert_result.f_tm }}°C</span>
+                                <button class="btn btn-sm btn-outline-primary ms-2 copy-btn" 
+                                        data-copy="{{ insert_result.f_primer }}">
+                                    <i class="fas fa-copy"></i> Copy
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <h5>Reverse Primer (left of insert, RC)</h5>
+                        <div class="primer-display">
+                            <div class="font-monospace bg-light text-dark p-2 rounded">
+                                {{ insert_result.r_primer }}
+                            </div>
+                            <div class="mt-2">
+                                <span class="badge bg-secondary">Length: {{ insert_result.r_primer|length }}</span>
+                                <span class="badge bg-info">GC: {{ insert_result.r_gc }}%</span>
+                                <span class="badge bg-warning text-dark">Tm: {{ insert_result.r_tm }}°C</span>
+                                <button class="btn btn-sm btn-outline-primary ms-2 copy-btn" 
+                                        data-copy="{{ insert_result.r_primer }}">
+                                    <i class="fas fa-copy"></i> Copy
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-4 p-3 bg-dark rounded">
+                    <div class="row text-center">
+                        <div class="col-md-4">
+                            <h6 class="text-info">Average Tm</h6>
+                            <span class="h4">{{ insert_result.avg_tm }}°C</span>
+                        </div>
+                        <div class="col-md-4">
+                            <h6 class="text-success">Recommended Annealing</h6>
+                            <span class="h4">{{ insert_result.recommended_anneal }}°C</span>
+                        </div>
+                        <div class="col-md-4">
+                            <h6 class="text-warning">Insertion Point</h6>
+                            <span class="small">{{ insert_result.insertion_point }}</span>
+                            <button class="btn btn-sm btn-outline-light ms-2 copy-btn" 
+                                    data-copy="{{ insert_result.insertion_point }}">
+                                <i class="fas fa-copy"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        </div><!-- /#peekResults -->
+
+    </div>
+</div>
+
+{% if enzyme_result or insert_enzyme_result or insert_result %}
+<!-- Stash results so the Sequence Visualizer's "Quick Mutations" dropdowns can
+     pull an enzyme-site insertion or an amino-acid insertion in one click. -->
+<script type="application/json" id="primerStashData">
+{
+  "dna": {{ (dna or '')|string|tojson }},
+  "pos": {{ pos|default(0)|int }},
+  "enzyme": {% if enzyme_result %}{"name": {{ (enzyme_result.enzyme_name or '')|string|tojson }}, "site": {{ (enzyme_result.insert_seq or '')|string|tojson }}}{% elif insert_enzyme_result %}{"name": {{ (insert_enzyme_result.enzyme_name or '')|string|tojson }}, "site": {{ (insert_enzyme_result.insert_seq or '')|string|tojson }}}{% else %}null{% endif %},
+  "aa": {% if insert_result %}{"aa": {{ (aa_seq or '')|string|tojson }}, "insert_nt": {{ (insert_result.insert_nt or '')|string|tojson }}}{% else %}null{% endif %}
+}
+</script>
+<script>
+(function () {
+  function readJSON(id) {
+    try { var el = document.getElementById(id); return el ? JSON.parse(el.textContent) : null; }
+    catch (e) { return null; }
+  }
+  // Push an item to the front of a capped, de-duplicated history in localStorage.
+  function pushHistory(key, item, keyOf) {
+    var data = null;
+    try { data = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { data = null; }
+    if (!data || !data.items) data = { items: [] };
+    var k = keyOf(item);
+    data.items = data.items.filter(function (it) { return keyOf(it) !== k; });
+    data.items.unshift(item);
+    data.items = data.items.slice(0, 12);
+    try { localStorage.setItem(key, JSON.stringify(data)); } catch (e) { /* ignore */ }
+  }
+  var d = readJSON('primerStashData');
+  if (!d) return;
+  // Enzyme-site insertion (from either the Enzyme mode or the AA mode's optional enzyme).
+  if (d.enzyme && d.enzyme.site && d.dna && d.pos &&
+      /^[ATCG]+$/.test(String(d.enzyme.site).toUpperCase())) {
+    pushHistory('peek:enzymeInsertions',
+      { dna: d.dna, position: d.pos, site: String(d.enzyme.site).toUpperCase(), enzyme: d.enzyme.name },
+      function (it) { return (it.enzyme || '') + '@' + it.position + ':' + (it.site || ''); });
+  }
+  // Amino-acid insertion.
+  if (d.aa && d.aa.aa && d.dna && d.pos) {
+    pushHistory('peek:aaInsertions',
+      { dna: d.dna, position: d.pos, aa: d.aa.aa, insert_nt: d.aa.insert_nt },
+      function (it) { return (it.aa || '') + '@' + it.position; });
+  }
+})();
+</script>
+{% endif %}
+
+<script>
+// Toggle between enzyme and insert modes
+document.querySelectorAll('input[name="mode"]').forEach(radio => {
+    radio.addEventListener('change', function() {
+        const enzymeOptions = document.getElementById('enzyme_options');
+        const insertOptions = document.getElementById('insert_options');
+        
+        if (this.value === 'enzyme') {
+            enzymeOptions.style.display = 'block';
+            insertOptions.style.display = 'none';
+        } else {
+            enzymeOptions.style.display = 'none';
+            insertOptions.style.display = 'block';
+        }
+    });
+});
+</script>
+<script>
+// Insert motif selection helper
+function selectMotif(select) {
+    if (!select) return;
+    const seq = select.value || '';
+    const desc = select.options[select.selectedIndex] ? select.options[select.selectedIndex].getAttribute('data-description') : '';
+    const aaField = document.getElementById('aa_seq');
+    const descEl = document.getElementById('motif_desc');
+    if (aaField) aaField.value = seq;
+    if (descEl) descEl.innerText = desc || '';
+}
+
+</script>
+<script>
+// Filter enzyme dropdown based on user's owned enzyme list (comma/newline separated)
+function filterEnzymes() {
+    const ta = document.getElementById('owned_enzymes');
+    const sel = document.getElementById('enzyme_name');
+    if (!sel || !ta) return;
+    const raw = ta.value || '';
+    // parse names, normalize
+    const names = raw.split(/[,\n]+/).map(s=>s.trim()).filter(s=>s.length>0).map(s=>s.toLowerCase());
+    // If no names provided, make all options visible
+    for (let i=0;i<sel.options.length;i++) {
+        sel.options[i].hidden = false;
+    }
+    if (names.length === 0) return;
+    // Hide non-matching options, but keep currently selected visible
+    const selected = sel.value ? sel.value.toLowerCase() : null;
+    for (let i=0;i<sel.options.length;i++) {
+        const opt = sel.options[i];
+        const val = (opt.value || '').toLowerCase();
+        if (val === selected) { opt.hidden = false; continue; }
+        if (names.includes(val)) {
+            opt.hidden = false;
+        } else {
+            opt.hidden = true;
+        }
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function(){
+    const ta = document.getElementById('owned_enzymes');
+    if (ta) {
+        ta.addEventListener('input', function(){ filterEnzymes(); });
+        filterEnzymes();
+    }
+    
+    const ta2 = document.getElementById('insert_owned_enzymes');
+    if (ta2) {
+        ta2.addEventListener('input', function(){ filterInsertEnzymes(); });
+        filterInsertEnzymes();
+    }
+});
+
+function filterInsertEnzymes() {
+    const ta = document.getElementById('insert_owned_enzymes');
+    const sel = document.getElementById('insert_enzyme_name');
+    if (!sel || !ta) return;
+    const raw = ta.value || '';
+    const names = raw.split(/[,\n]+/).map(s=>s.trim()).filter(s=>s.length>0).map(s=>s.toLowerCase());
+    for (let i=0;i<sel.options.length;i++) {
+        sel.options[i].hidden = false;
+    }
+    if (names.length === 0) return;
+    const selected = sel.value ? sel.value.toLowerCase() : null;
+    for (let i=0;i<sel.options.length;i++) {
+        const opt = sel.options[i];
+        const val = (opt.value || '').toLowerCase();
+        if (val === '' || val === selected) { opt.hidden = false; continue; }
+        if (names.includes(val)) {
+            opt.hidden = false;
+        } else {
+            opt.hidden = true;
+        }
+    }
+}
+</script>
+{% endblock %}

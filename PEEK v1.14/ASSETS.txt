@@ -1,0 +1,22 @@
+PEEK v1.14 visual assets (unchanged from v1.13)
+
+static/reference/molecular-field.webp
+Created with the built-in image_gen tool as decorative scientific concept art:
+microscopy-inspired folded fibrils and molecular assemblies in dark navy and
+cobalt, balanced on both sides with quiet space for text. Fine stippling and
+dithering create a grainy printed texture. The PNG was converted to WebP at
+quality 92 without changing its artwork. It is not experimental microscopy data.
+Original PNG: Codex generated_images/01a17162-b215-79c1-8def-8dd11274e692/
+exec-566309f9-b1b1-47b9-87e1-45375739a0d5.png.
+
+An inline SVG turbulence texture adds subtle grain. No remote texture is fetched.
+The previous mountain and floating DNA assets are no longer used by the interface.
+
+static/favicon.svg
+Existing PEEK single-twist DNA icon from the baseline project.
+
+Typography
+Inter and Playfair Display are self-hosted from Google Fonts in static/reference/.
+Their SIL Open Font License files are included. Scientific sequences retain a
+system monospace stack. The original local Bootstrap stylesheet and existing
+Bootstrap/Font Awesome CDN references retain their upstream licenses.

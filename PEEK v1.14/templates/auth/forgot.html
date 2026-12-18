@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Forgot password - PEEK{% endblock %}
+
+{% block heading %}<section class="tool-heading" aria-labelledby="page-title"><h1 id="page-title">Forgot your password?</h1><p>Enter your account email and we'll send you a link to choose a new one.</p></section>{% endblock %}
+
+{% block content %}
+<div class="card auth-card">
+    <div class="card-body">
+        {% if submitted %}
+        <p><strong>Check your email.</strong></p>
+        <p>If a PEEK account uses <strong>{{ email }}</strong>, a reset link is on its way. It works for one hour. If nothing arrives in a few minutes, check your spam folder.</p>
+        {% if local_link %}
+        <div class="alert alert-info" role="alert">
+            <p class="mb-2"><strong>Only shown on this computer:</strong> no email service is connected yet, so the email was not sent. Here is the link it would have contained:</p>
+            <a href="{{ local_link }}">Choose a new password</a>
+        </div>
+        {% endif %}
+        <p class="mb-0"><a href="{{ url_for('auth.login') }}">Back to sign in</a></p>
+        {% else %}
+        <form method="POST" action="{{ url_for('auth.forgot_password') }}" data-peek-nopersist>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="mb-3">
+                <label class="form-label" for="email">Email</label>
+                <input type="email" class="form-control" id="email" name="email" value="{{ email }}" autocomplete="email" required autofocus>
+            </div>
+            <button type="submit" class="btn btn-primary w-100">Send reset link</button>
+        </form>
+        <p class="text-center mt-3 mb-0"><a href="{{ url_for('auth.login') }}">Back to sign in</a></p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

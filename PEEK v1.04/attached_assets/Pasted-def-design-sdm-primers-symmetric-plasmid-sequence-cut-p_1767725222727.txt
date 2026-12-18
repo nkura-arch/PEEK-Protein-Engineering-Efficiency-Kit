@@ -1,0 +1,66 @@
+def design_sdm_primers_symmetric(
+    plasmid_sequence,
+    cut_position,
+    original_window,
+    mutated_window,
+    enzyme_name=None
+):
+    """
+    SDM primer designer that respects symmetric window logic
+    (15 nt left + mutation + 15 nt right).
+    """
+
+    dna = plasmid_sequence.upper()
+
+    orig = original_window.upper()
+    mut = mutated_window.upper()
+
+    # Locate the full original window in the plasmid
+    start = dna.find(orig)
+
+    if start == -1:
+        raise ValueError("Original window sequence not found in plasmid")
+
+    if len(orig) != len(mut):
+        raise ValueError("Mutated window must be same length as original")
+
+    # Confirm cut site lies in center of provided window
+    window_center = start + len(orig) // 2
+
+    # Construct mutated plasmid
+    mutated_plasmid = dna[:start] + mut + dna[start + len(orig):]
+
+    # Extract 30 nt symmetric region around mutation
+    flank = 15
+
+    # Forward primer binding region
+    fwd_region = mutated_plasmid[start - flank : start] + mut + mutated_plasmid[start + len(mut) : start + len(mut) + flank]
+
+    # Reverse primer = RC of that
+    rev_primer = reverse_complement(fwd_region)
+
+    tm_fwd, gc_fwd = tm_nn_neb(fwd_region)
+    tm_rev, gc_rev = tm_nn_neb(rev_primer)
+
+    avg_tm = round(statistics.mean([tm_fwd, tm_rev]), 1)
+    tm_diff = round(abs(tm_fwd - tm_rev), 1)
+
+    recommended = int(round(avg_tm + NEB_ANNEAL_OFFSET))
+
+    label = f"SDM_for_{enzyme_name}" if enzyme_name else "Silent_Substitution"
+
+    return {
+        "enzyme_name": label,
+        "forward_primer": fwd_region,
+        "reverse_primer": rev_primer,
+        "length_fwd": len(fwd_region),
+        "length_rev": len(rev_primer),
+        "tm_fwd": tm_fwd,
+        "tm_rev": tm_rev,
+        "gc_fwd": gc_fwd,
+        "gc_rev": gc_rev,
+        "avg_tm": avg_tm,
+        "tm_diff": tm_diff,
+        "recommended_anneal": recommended,
+        "mutation_region": f"Plasmid position {start + 1}–{start + len(orig)}"
+    }

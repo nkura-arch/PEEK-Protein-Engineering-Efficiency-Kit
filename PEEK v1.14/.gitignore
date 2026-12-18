@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.venv/
+.claude/
+*.zip
+# Local database and session secret: never commit or share these.
+instance/

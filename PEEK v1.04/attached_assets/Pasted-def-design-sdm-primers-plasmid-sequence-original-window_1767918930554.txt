@@ -1,0 +1,67 @@
+def design_sdm_primers(plasmid_sequence, original_window, mutated_window):
+    """
+    Design primers for Q5 / QuikChange-style Site-Directed Mutagenesis.
+    
+    Both primers:
+    - Span the same region
+    - Contain the mutation centrally
+    - Are exact reverse complements
+    """
+    dna = plasmid_sequence.upper()
+    orig = original_window.upper().replace(" ", "")
+    mut = mutated_window.upper().replace(" ", "")
+
+    # Locate original window
+    window_start = dna.find(orig)
+    if window_start == -1:
+        raise ValueError("Original window not found in plasmid")
+
+    # Identify mutation boundaries
+    diff_indices = [i for i in range(len(orig)) if orig[i] != mut[i]]
+    if not diff_indices:
+        raise ValueError("No mutation detected")
+
+    first_mut = diff_indices[0]
+    last_mut = diff_indices[-1] + 1
+
+    mut_start_abs = window_start + first_mut
+    mut_end_abs = window_start + last_mut
+
+    mut_segment = mut[first_mut:last_mut]
+
+    # Try symmetric flanks
+    for flank in range(10, 20):
+        start = mut_start_abs - flank
+        end = mut_end_abs + flank
+
+        if start < 0 or end > len(dna):
+            continue
+
+        fwd_primer = (
+            dna[start:mut_start_abs] +
+            mut_segment +
+            dna[mut_end_abs:end]
+        )
+
+        tm_fwd, gc_fwd = tm_nn_neb(fwd_primer)
+
+        if 25 <= len(fwd_primer) <= 45 and tm_fwd >= 60:
+            break
+    else:
+        raise ValueError("Could not design suitable forward primer")
+
+    # Reverse primer = reverse complement of forward
+    rev_primer = reverse_complement(fwd_primer)
+    tm_rev, gc_rev = tm_nn_neb(rev_primer)
+
+    avg_tm = (tm_fwd + tm_rev) / 2
+
+    return {
+        "f_primer": fwd_primer,
+        "r_primer": rev_primer,
+        "f_tm": tm_fwd,
+        "r_tm": tm_rev,
+        "avg_tm": avg_tm,
+        "recommended_anneal": avg_tm + 3,
+        "mutation_region": f"Position {mut_start_abs + 1}–{mut_end_abs}: {orig[first_mut:last_mut]} → {mut_segment}"
+    }
