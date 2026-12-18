@@ -23,6 +23,13 @@ class User(UserMixin, db.Model):
     name = db.Column(db.String(120), nullable=False)
     password_hash = db.Column(db.String(255), nullable=False)
     created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+    # Set when the person clicks the link emailed to them (or resets their
+    # password by email). Empty means the address has not been proven theirs.
+    email_confirmed_at = db.Column(db.DateTime, nullable=True)
+
+    @property
+    def email_confirmed(self):
+        return self.email_confirmed_at is not None
 
     items = db.relationship("SavedItem", back_populates="owner",
                             cascade="all, delete-orphan")

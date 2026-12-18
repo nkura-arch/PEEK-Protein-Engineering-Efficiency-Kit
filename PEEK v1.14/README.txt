@@ -8,6 +8,12 @@ NEW IN v1.14: accounts, library, sharing and history
 Every tool still works without an account. An account is optional and adds:
 - Sign in, create account, account page, and "Forgot your password?" with an
   emailed reset link (60 minutes, single use).
+- Email confirmation: a new account is emailed a link (24 hours) to confirm
+  its address. Until then it works normally for its own tools, library and
+  history, but cannot send invitations or messages and cannot be invited.
+  A banner offers "Send it again" (3 per 15 minutes). Resetting the password
+  by email also confirms. Accounts made before this count as confirmed. With
+  no email service set up (for example locally) nothing is asked.
 - Library: save a result, reopen it later, add notes.
 - Sharing: a private link anyone can open, or named collaborators, with comments.
 - History: each signed-in user's last 100 runs with the primers they produced,

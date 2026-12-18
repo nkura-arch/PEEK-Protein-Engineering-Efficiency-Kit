@@ -10,7 +10,7 @@ from flask_login import current_user, login_required, login_user, logout_user
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 
 import mailer
-from models import User, db
+from models import User, db, utcnow
 
 bp = Blueprint("auth", __name__)
 log = logging.getLogger("peek.auth")
@@ -22,6 +22,11 @@ RESET_LINK_MINUTES = 60
 RESET_REQUESTS_PER_WINDOW = 5      # per visitor address
 RESET_WINDOW_SECONDS = 15 * 60
 _reset_requests = {}               # address -> recent request times (per server process)
+
+CONFIRM_LINK_HOURS = 24
+CONFIRM_SENDS_PER_WINDOW = 3       # per account
+CONFIRM_WINDOW_SECONDS = 15 * 60
+_confirm_sends = {}                # user id -> recent send times (per server process)
 
 
 def safe_next(target):
@@ -63,10 +68,19 @@ def register():
         else:
             user = User(name=name, email=email)
             user.set_password(password)
+            if not mailer.is_configured():
+                # No email service (e.g. running on your own computer): there is
+                # no way to check the address, so it is not asked for.
+                user.email_confirmed_at = utcnow()
             db.session.add(user)
             db.session.commit()
             login_user(user, remember=True)
-            flash(f"Welcome to PEEK, {user.name}.", "success")
+            if user.email_confirmed:
+                flash(f"Welcome to PEEK, {user.name}.", "success")
+            else:
+                send_confirmation(user)
+                flash(f"Welcome to PEEK, {user.name}. We sent a link to {user.email}; "
+                      "open it to confirm your email address.", "success")
             return _after_login()
     return render_template("auth/register.html", name=name, email=email,
                            next=safe_next(request.values.get("next")) or "")
@@ -87,6 +101,90 @@ def login():
         flash("Wrong email or password.", "error")
     return render_template("auth/login.html", email=email,
                            next=safe_next(request.values.get("next")) or "")
+
+
+# ---------- confirm email address ----------
+#
+# A new account can be used straight away, but it cannot send invitations or
+# messages, or be invited, until the person opens a link emailed to the address
+# they gave. That proves the address is theirs. The link is a signed token
+# holding the user id and the address; nothing extra is stored.
+
+def _confirm_serializer():
+    return URLSafeTimedSerializer(current_app.secret_key, salt="peek-email-confirm")
+
+
+def make_confirm_token(user):
+    return _confirm_serializer().dumps({"id": user.id, "email": user.email})
+
+
+def user_for_confirm_token(token):
+    try:
+        data = _confirm_serializer().loads(token, max_age=CONFIRM_LINK_HOURS * 3600)
+        user = db.session.get(User, int(data["id"]))
+    except (BadSignature, KeyError, TypeError, ValueError):
+        return None
+    if user is None or data.get("email") != user.email:
+        return None
+    return user
+
+
+def send_confirmation(user):
+    """Email the confirmation link. Returns True if it was handed to the mail server."""
+    token = make_confirm_token(user)
+    base = os.environ.get("PEEK_BASE_URL", "").rstrip("/")
+    link = (base + url_for("auth.confirm_email", token=token) if base
+            else url_for("auth.confirm_email", token=token, _external=True))
+    return mailer.send_email(
+        user.email,
+        "Confirm your email for PEEK",
+        f"Hi {user.name},\n\n"
+        "Thanks for creating a PEEK account. Open this link to confirm that this "
+        f"email address is yours (it works for {CONFIRM_LINK_HOURS} hours):\n\n"
+        f"{link}\n\n"
+        "If you did not create a PEEK account, you can ignore this email.\n\n"
+        "PEEK - Protein Engineering Efficiency Kit\n",
+    )
+
+
+@bp.route("/confirm-email/<token>")
+def confirm_email(token):
+    user = user_for_confirm_token(token)
+    if user is None:
+        flash("That confirmation link has expired or is not valid. "
+              "Sign in and use \"Send it again\" to get a new one.", "error")
+    elif user.email_confirmed:
+        flash("Your email address is already confirmed.", "info")
+    else:
+        user.email_confirmed_at = utcnow()
+        db.session.commit()
+        flash("Thanks, your email address is confirmed.", "success")
+    resp = redirect(url_for("library.index") if current_user.is_authenticated
+                    else url_for("auth.login"))
+    resp.headers["Referrer-Policy"] = "no-referrer"
+    return resp
+
+
+@bp.route("/confirm-email/resend", methods=["POST"])
+@login_required
+def resend_confirmation():
+    back = safe_next(request.form.get("next")) or url_for("auth.account")
+    if current_user.email_confirmed:
+        flash("Your email address is already confirmed.", "info")
+        return redirect(back)
+    now = time.time()
+    recent = [t for t in _confirm_sends.get(current_user.id, []) if now - t < CONFIRM_WINDOW_SECONDS]
+    if len(recent) >= CONFIRM_SENDS_PER_WINDOW:
+        flash("We just sent that email a few times. Please check your spam folder, "
+              "or try again in a few minutes.", "error")
+    else:
+        recent.append(now)
+        if send_confirmation(current_user):
+            flash(f"Sent. Check {current_user.email} for the link.", "success")
+        else:
+            flash("The email could not be sent right now. Please try again later.", "error")
+    _confirm_sends[current_user.id] = recent
+    return redirect(back)
 
 
 # ---------- forgot / reset password ----------
@@ -202,6 +300,9 @@ def reset_password(token):
             flash("The two passwords don't match.", "error")
         else:
             user.set_password(password)
+            if not user.email_confirmed:
+                # They opened a link sent to this address, which proves it is theirs.
+                user.email_confirmed_at = utcnow()
             db.session.commit()
             logout_user()
             flash("Your password has been changed. Sign in with the new one.", "success")

@@ -38,6 +38,10 @@ Automated checks, run locally against the v1.14 source on December 17, 2026
           invitations kept and labelled; red dot while one is waiting;
           reply; privacy between users; strangers cannot write; closed
           after access is removed or the item is deleted; 30 per hour
+28 of 28  email confirmation: link sent at sign-up; no invitations, copies
+          or replies until confirmed and cannot be invited; resend limit;
+          made-up, expired, reset and other-address links refused; older
+          accounts treated as confirmed; password reset confirms
 15 of 15  daily database copy: made on the first visit of the day, passes
           SQLite's integrity check, contains the data, made once even when
           several processes try together, newest 14 kept, a damaged

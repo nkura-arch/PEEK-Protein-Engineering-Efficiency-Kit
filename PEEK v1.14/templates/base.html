@@ -118,6 +118,14 @@
         {% block heading %}<section class="tool-heading" aria-labelledby="page-title"><h1 id="page-title">{{ current.title }}</h1><p>{{ current.description }}</p></section>{% endblock %}
         {% endif %}
         <div id="workspace" class="reference-workspace" tabindex="-1">
+        {% if current_user.is_authenticated and not current_user.email_confirmed %}
+        <form class="confirm-banner" method="POST" action="{{ url_for('auth.resend_confirmation') }}" data-peek-nopersist>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="next" value="{{ request.path }}">
+          <span><strong>Confirm your email.</strong> We sent a link to {{ current_user.email }}. Until you open it you can't invite or message other people.</span>
+          <button type="submit" class="btn btn-sm btn-outline-light">Send it again</button>
+        </form>
+        {% endif %}
         {% with messages = get_flashed_messages(with_categories=true) %}
           {% for category, message in messages %}
           <div class="alert alert-{{ 'danger' if category == 'error' else 'info' if category == 'info' else 'success' }} alert-dismissible fade show" role="alert">{{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Dismiss message"></button></div>

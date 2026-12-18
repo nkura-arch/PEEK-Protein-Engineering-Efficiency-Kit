@@ -276,7 +276,11 @@ def invite(item_id):
     note = request.form.get("message", "").strip()[:inbox.MAX_BODY]
     as_copy = request.form.get("how") == "copy"
     user = User.query.filter_by(email=email).first()
-    if user is None:
+    if not current_user.email_confirmed:
+        flash("Confirm your email address first. Then you can invite people.", "error")
+    elif user is None or not user.email_confirmed:
+        # An account whose address was never confirmed is treated as not there,
+        # so nobody can be reached through an address someone else typed in.
         flash("No PEEK account uses that email. Send them the share link instead.", "error")
     elif user.id == item.owner_id:
         flash("You already own this item.", "info")

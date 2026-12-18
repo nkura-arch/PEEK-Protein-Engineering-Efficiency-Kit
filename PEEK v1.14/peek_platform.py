@@ -126,14 +126,17 @@ def configure(app):
 # missing tables but never changes an existing one, so these are added by hand.
 # Each entry only ever ADDS a column with a default; nothing is changed or removed.
 _LATER_COLUMNS = [
-    ("messages", "status", "VARCHAR(10) NOT NULL DEFAULT ''"),
+    ("messages", "status", "VARCHAR(10) NOT NULL DEFAULT ''", None),
+    # Accounts made before email confirmation existed count as confirmed.
+    ("users", "email_confirmed_at", "DATETIME",
+     "UPDATE users SET email_confirmed_at = created_at"),
 ]
 
 
 def _add_missing_columns():
     from sqlalchemy import inspect, text
     inspector = inspect(db.engine)
-    for table, column, ddl in _LATER_COLUMNS:
+    for table, column, ddl, fill in _LATER_COLUMNS:
         try:
             if not inspector.has_table(table):
                 continue
@@ -141,6 +144,8 @@ def _add_missing_columns():
                 continue
             with db.engine.begin() as conn:
                 conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}"))
+                if fill:  # runs once, in the same step that adds the column
+                    conn.execute(text(fill))
             log.warning("Added column %s.%s to the database.", table, column)
         except Exception:  # e.g. another process added it a moment earlier
             log.exception("Could not add column %s.%s", table, column)

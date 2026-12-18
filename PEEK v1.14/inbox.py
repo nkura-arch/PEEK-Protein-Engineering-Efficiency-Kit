@@ -142,7 +142,9 @@ def index():
 def reply(message_id):
     msg = _my_message_or_404(message_id)
     body = request.form.get("body", "").strip()
-    if not body:
+    if not current_user.email_confirmed:
+        flash("Confirm your email address first. Then you can send messages.", "error")
+    elif not body:
         flash("Write something first.", "error")
     elif len(body) > MAX_BODY:
         flash(f"Please keep messages under {MAX_BODY} characters.", "error")

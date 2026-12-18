@@ -508,3 +508,14 @@
   margin-top: 10px;
   text-align: center;
 }
+
+/* ---------- "Confirm your email" banner ---------- */
+.confirm-banner {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: .6rem 1rem; margin: 0 0 1rem; padding: .7rem 1rem;
+  border: 1px solid rgba(255, 196, 87, .45); border-radius: 10px;
+  background: rgba(255, 196, 87, .08); color: #e8dcc0; font-size: .92rem;
+}
+.confirm-banner span { flex: 1 1 18rem; overflow-wrap: anywhere; }
+.confirm-banner strong { color: #ffd98a; }
+.confirm-banner .btn { white-space: nowrap; }
