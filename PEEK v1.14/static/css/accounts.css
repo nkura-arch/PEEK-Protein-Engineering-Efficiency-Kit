@@ -526,3 +526,16 @@
 .privacy-page h2 { font-size: 1.15rem; margin: 1.6rem 0 .5rem; }
 .privacy-page h2:first-child { margin-top: 0; }
 .privacy-page li { margin-bottom: .25rem; }
+
+/* ---------- SDM column in the silent-mutation results tables ---------- */
+.sdm-head {
+  display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap;
+  padding: .2rem .6rem; border-radius: 999px;
+  background: #2fbf71; color: #04130b; font-weight: 700; letter-spacing: .01em;
+}
+.btn-sdm {
+  background: #2fbf71; border: 1px solid #2fbf71; color: #04130b; font-weight: 700;
+  padding: .2rem .7rem; white-space: nowrap;
+}
+.btn-sdm:hover, .btn-sdm:focus-visible { background: #49d98a; border-color: #49d98a; color: #04130b; }
+.btn-sdm.is-busy { opacity: .6; pointer-events: none; }

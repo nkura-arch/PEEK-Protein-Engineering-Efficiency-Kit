@@ -248,7 +248,7 @@
                                 <th>Structure Penalty</th>
                                 <th class="col-score">P-Score</th>
                                 <th>Copy</th>
-                                <th>SDM</th>
+                                <th class="col-sdm"><span class="sdm-head"><i class="fas fa-dna" aria-hidden="true"></i> SDM primers</span></th>
                             </tr>
                         </thead>
                         <tbody>
@@ -304,7 +304,7 @@
                                         <input type="hidden" name="max_changes" value="{{ max_changes }}">
                                         <input type="hidden" name="host_organism" value="{{ host_organism }}">
                                         <input type="hidden" name="enable_optimization" value="{{ 'on' if enable_optimization else '' }}">
-                                        <button type="submit" class="btn btn-sm btn-outline-success" title="Design SDM Primers"><i class="fas fa-dna"></i></button>
+                                        <button type="submit" class="btn btn-sm btn-sdm" title="Design SDM primers for this variant">Design</button>
                                     </form>
                                     {% else %}
                                     <span class="text-muted">-</span>
@@ -332,7 +332,7 @@
                                 <th>Structure Penalty</th>
                                 <th class="col-score">P-Score</th>
                                 <th>Copy</th>
-                                <th>SDM</th>
+                                <th class="col-sdm"><span class="sdm-head"><i class="fas fa-dna" aria-hidden="true"></i> SDM primers</span></th>
                             </tr>
                         </thead>
                         <tbody>
@@ -372,7 +372,7 @@
                                         <input type="hidden" name="max_changes" value="{{ max_changes }}">
                                         <input type="hidden" name="host_organism" value="{{ host_organism }}">
                                         <input type="hidden" name="enable_optimization" value="{{ 'on' if enable_optimization else '' }}">
-                                        <button type="submit" class="btn btn-sm btn-outline-success" title="Design SDM Primers"><i class="fas fa-dna"></i></button>
+                                        <button type="submit" class="btn btn-sm btn-sdm" title="Design SDM primers for this variant">Design</button>
                                     </form>
                                     {% else %}
                                     <span class="text-muted">-</span>

@@ -521,7 +521,11 @@ document.addEventListener('DOMContentLoaded', function() {
             console.log('Form is valid, proceeding with submission');
             // Add loading state
             const submitBtn = form.querySelector('button[type="submit"]');
-            if (submitBtn) {
+            if (submitBtn && submitBtn.classList.contains('btn-sdm')) {
+                // The small SDM buttons in the results table keep their label;
+                // the page jumps to the primers as soon as they are ready.
+                submitBtn.classList.add('is-busy');
+            } else if (submitBtn) {
                 addLoadingState(submitBtn);
             }
         });

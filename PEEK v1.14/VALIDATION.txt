@@ -13,7 +13,8 @@ peek_platform.finalize; no scientific function changed), requirements.txt
 three settings), static/js/main.js and templates/base.html (account, save and
 history controls, v1.14 label), templates/primer_design.html and
 templates/sequence_visualizer.html (explicit form action attributes only),
-templates/silent_mutations.html (an id on the SDM results card, so the page
+templates/silent_mutations.html (the SDM column heading and its "Design"
+buttons are highlighted; an id on the SDM results card, so the page
 can jump to it) and static/js/reference.js (after a run, scroll to the new
 results instead of the top of the form), templates/about.html (one added
 card describing accounts and sharing),
