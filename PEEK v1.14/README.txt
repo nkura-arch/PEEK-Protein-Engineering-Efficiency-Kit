@@ -18,6 +18,11 @@ Every tool still works without an account. An account is optional and adds:
   removes the account, profile, photo, library, history, messages, and the
   person's comments and collaborations on other people's items. It cannot
   be undone; backups hold it for up to 30 days.
+- Sign-in log: records sign-ins, failed sign-in attempts, password changes
+  and resets, and accounts created or deleted, with the time and internet
+  address. Never a password. Kept 90 days. It only records; it blocks
+  nothing. Each person sees their own last 10 sign-ins on the Account page.
+  The whole log, on the server:  python security_log.py
 - Privacy page (/privacy): what is stored, who can see it, where it is kept,
   and how to delete it. A plain description, not a legal document.
 - Library: save a result, reopen it later, add notes.

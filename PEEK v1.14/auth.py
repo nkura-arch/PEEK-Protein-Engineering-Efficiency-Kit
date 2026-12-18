@@ -10,6 +10,7 @@ from flask_login import current_user, login_required, login_user, logout_user
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 
 import mailer
+import security_log
 from models import Collaborator, Comment, User, db, utcnow
 
 bp = Blueprint("auth", __name__)
@@ -75,6 +76,7 @@ def register():
             db.session.add(user)
             db.session.commit()
             login_user(user, remember=True)
+            security_log.record("account_created", user)
             if user.email_confirmed:
                 flash(f"Welcome to PEEK, {user.name}.", "success")
             else:
@@ -97,7 +99,9 @@ def login():
         user = User.query.filter_by(email=email).first()
         if user and user.check_password(password):
             login_user(user, remember=request.form.get("remember") == "on")
+            security_log.record("sign_in", user)
             return _after_login()
+        security_log.record("sign_in_failed", user)   # user is None for an unknown email
         flash("Wrong email or password.", "error")
     return render_template("auth/login.html", email=email,
                            next=safe_next(request.values.get("next")) or "")
@@ -232,8 +236,7 @@ def _too_many_reset_requests():
     now = time.time()
     # On Fly every request arrives through Fly's proxy, so remote_addr is the
     # proxy; Fly puts the visitor's real address in Fly-Client-IP.
-    key = ((os.environ.get("FLY_APP_NAME") and request.headers.get("Fly-Client-IP"))
-           or request.remote_addr or "unknown")
+    key = security_log.client_ip()
     recent = [t for t in _reset_requests.get(key, []) if now - t < RESET_WINDOW_SECONDS]
     limited = len(recent) >= RESET_REQUESTS_PER_WINDOW
     if not limited:
@@ -304,6 +307,7 @@ def reset_password(token):
                 # They opened a link sent to this address, which proves it is theirs.
                 user.email_confirmed_at = utcnow()
             db.session.commit()
+            security_log.record("password_reset", user)
             logout_user()
             flash("Your password has been changed. Sign in with the new one.", "success")
             return redirect(url_for("auth.login"))
@@ -348,9 +352,11 @@ def account():
             else:
                 current_user.set_password(new)
                 db.session.commit()
+                security_log.record("password_changed", current_user)
                 flash("Password changed.", "success")
         return redirect(url_for("auth.account"))
-    return render_template("auth/account.html")
+    return render_template("auth/account.html",
+                           sign_ins=security_log.recent_sign_ins(current_user))
 
 
 @bp.route("/account/delete", methods=["POST"])
@@ -366,9 +372,11 @@ def delete_account():
     # profile, photo, messages sent and received) goes with the account itself.
     Collaborator.query.filter_by(user_id=user.id).delete()
     Comment.query.filter_by(user_id=user.id).delete()
+    security_log.forget(user)
     logout_user()
     db.session.delete(user)
     db.session.commit()
+    security_log.record("account_deleted")
     log.warning("An account was deleted at its owner's request.")
     flash("Your account and everything saved in it have been deleted.", "info")
     return redirect(url_for("auth.login"))

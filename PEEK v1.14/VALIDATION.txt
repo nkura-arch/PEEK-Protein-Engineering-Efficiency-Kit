@@ -19,7 +19,7 @@ can jump to it) and static/js/reference.js (after a run, scroll to the new
 results instead of the top of the form), templates/about.html (one added
 card describing accounts and sharing),
 .dockerignore, .gitignore, and the text files ASSETS.txt, DEPLOY.md, README.txt
-and this file. 24 files are new (see README.txt).
+and this file. 25 files are new (see README.txt).
 
 Automated checks, run locally against the v1.14 source on December 17, 2026
 39 of 39  accounts, library, sharing, comments, access control, CSRF
@@ -39,6 +39,9 @@ Automated checks, run locally against the v1.14 source on December 17, 2026
           invitations kept and labelled; red dot while one is waiting;
           reply; privacy between users; strangers cannot write; closed
           after access is removed or the item is deleted; 30 per hour
+20 of 20  sign-in log: every event recorded with the right account and
+          address; no password or mistyped email stored; a user sees only
+          their own; old lines removed; a log failure never blocks sign-in
 20 of 20  delete my account and privacy page: needs the password and the
           CSRF token; removes everything of that user and nothing of anyone
           else's; share link, photo and sign-in stop working; the address

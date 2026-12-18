@@ -539,3 +539,12 @@
 }
 .btn-sdm:hover, .btn-sdm:focus-visible { background: #49d98a; border-color: #49d98a; color: #04130b; }
 .btn-sdm.is-busy { opacity: .6; pointer-events: none; }
+
+/* ---------- Recent sign-ins on the Account page ---------- */
+.sign-in-list { list-style: none; margin: 0 0 .75rem; padding: 0; }
+.sign-in-list li {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem;
+  padding: .4rem 0; border-bottom: 1px solid rgba(255, 255, 255, .08); font-size: .92rem;
+}
+.sign-in-list li:last-child { border-bottom: 0; }
+.sign-in-list span:last-child { overflow-wrap: anywhere; }

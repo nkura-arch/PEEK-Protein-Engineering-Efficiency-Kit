@@ -227,3 +227,19 @@ class Comment(db.Model):
 
     item = db.relationship("SavedItem", back_populates="comments")
     user = db.relationship("User")
+
+
+class SecurityEvent(db.Model):
+    """One line of the sign-in log: who did what, when, from which address.
+
+    user_id is a plain number, not a database link, so a line can outlive the
+    account it is about (it is blanked when the account is deleted). Passwords
+    are never recorded, and neither is the email typed in a failed sign-in.
+    """
+    __tablename__ = "security_events"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, nullable=True, index=True)
+    kind = db.Column(db.String(24), nullable=False)
+    ip = db.Column(db.String(64), nullable=False, default="")
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow, index=True)
