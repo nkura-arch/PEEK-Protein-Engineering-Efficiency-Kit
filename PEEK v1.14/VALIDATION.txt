@@ -18,7 +18,7 @@ can jump to it) and static/js/reference.js (after a run, scroll to the new
 results instead of the top of the form), templates/about.html (one added
 card describing accounts and sharing),
 .dockerignore, .gitignore, and the text files ASSETS.txt, DEPLOY.md, README.txt
-and this file. 22 files are new (see README.txt).
+and this file. 23 files are new (see README.txt).
 
 Automated checks, run locally against the v1.14 source on December 17, 2026
 39 of 39  accounts, library, sharing, comments, access control, CSRF
@@ -38,6 +38,10 @@ Automated checks, run locally against the v1.14 source on December 17, 2026
           invitations kept and labelled; red dot while one is waiting;
           reply; privacy between users; strangers cannot write; closed
           after access is removed or the item is deleted; 30 per hour
+15 of 15  daily database copy: made on the first visit of the day, passes
+          SQLite's integrity check, contains the data, made once even when
+          several processes try together, newest 14 kept, a damaged
+          database is never copied as if fine, not reachable from the web
 10 of 10  live-style setup: four processes writing at once without
           "database is locked", secure cookies, data and sign-in surviving a
           restart, per-visitor limits behind the host's proxy

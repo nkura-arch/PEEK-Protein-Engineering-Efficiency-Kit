@@ -186,3 +186,6 @@ def finalize(app):
         # process. Close the connection used above so every worker opens its
         # own instead of sharing one, which databases don't allow.
         db.engine.dispose()
+
+    import backups
+    backups.init_app(app)   # one safety copy of the database per day

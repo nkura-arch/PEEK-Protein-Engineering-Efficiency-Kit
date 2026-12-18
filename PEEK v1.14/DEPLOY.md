@@ -62,9 +62,29 @@ Things that follow from using a volume:
   would get its own empty database. If PEEK ever needs more than one machine,
   switch to a hosted Postgres: set the `DATABASE_URL` secret and add
   `psycopg2-binary` to `requirements.txt`. No other code change is needed.
-- **Backups.** Fly snapshots the volume automatically once a day and keeps
-  them for 5 days (`fly volumes snapshots list <volume id>`). A snapshot can
-  miss the most recent hours.
+- **Backups.** There are two kinds, both automatic:
+  1. *Fly volume snapshots.* Fly copies the whole volume once a day and keeps
+     each copy for 30 days (`fly volumes snapshots list <volume id>`). This
+     covers losing the volume. A snapshot can miss the most recent hours.
+  2. *Daily copies made by PEEK* (`backups.py`). On the first visit of each
+     day (UTC) the site saves a checked copy of the database to
+     `/data/backups/peek-YYYY-MM-DD.db` and keeps the newest 14. This covers a
+     bad update or a damaged file. It is on the same volume, so it does not
+     cover losing the volume. Set `PEEK_BACKUPS=0` to switch it off.
+
+  Both live at Fly. A copy kept somewhere else is not set up.
+
+  **To restore a daily copy** (everything saved after that copy is lost):
+  1. `fly ssh console -a peek-host`
+  2. `ls -l /data/backups` and pick a day.
+  3. `cp /data/peek.db /data/peek-broken.db` (keep the current file, just in case)
+  4. `rm -f /data/peek.db-wal /data/peek.db-shm`
+  5. `cp /data/backups/peek-YYYY-MM-DD.db /data/peek.db`
+  6. `exit`, then `fly apps restart peek-host` and check the site.
+
+  **To restore a Fly snapshot** (if the volume itself is lost):
+  `fly volumes create peek_data --snapshot-id <snapshot id> -r iad -a peek-host`,
+  remove the old volume, and deploy.
 - **`SESSION_SECRET`.** Keep the existing secret. If it is ever missing, the app
   generates one and keeps it on the volume, so people stay signed in across
   deploys either way.
