@@ -96,8 +96,7 @@ needs a test email from a separate sender.
 
 LOCAL SETUP
 Create a Python environment, install requirements.txt and run python run_preview.py.
-The supplied launcher serves http://127.0.0.1:5000. The separate development
-preview on this computer runs at http://localhost:5013/home.
+Then open http://localhost:5000/home in your browser.
 
 IMPLEMENTATION
 templates/home.html           Dedicated Home and tool directory
