@@ -548,3 +548,15 @@
 }
 .sign-in-list li:last-child { border-bottom: 0; }
 .sign-in-list span:last-child { overflow-wrap: anywhere; }
+
+/* The SDM column stays pinned to the right edge of the results table, so the
+   Design button is on screen even when the table is wider than the window. */
+.results-table th:last-child,
+.results-table td:last-child { position: sticky; right: 0; z-index: 4; }
+.results-table thead th:last-child { z-index: 6; }
+.results-table th:last-child::before,
+.results-table td:last-child::before {
+  content: ""; position: absolute; top: 0; bottom: 0; left: -12px; width: 12px;
+  pointer-events: none;
+  background: linear-gradient(to right, rgba(0, 0, 0, 0), rgba(0, 0, 0, .35));
+}
