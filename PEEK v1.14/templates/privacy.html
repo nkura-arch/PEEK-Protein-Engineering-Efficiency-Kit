@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}Privacy - PEEK{% endblock %}
+
+{% block heading %}<section class="tool-heading" aria-labelledby="page-title"><h1 id="page-title">Privacy</h1><p>What PEEK stores, where, and how to remove it. Last updated December 17, 2026.</p></section>{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto privacy-page">
+        <div class="card mb-4">
+            <div class="card-body">
+                <h2>Using PEEK without an account</h2>
+                <p>Every tool works without an account. The sequences and settings you enter are sent to the PEEK server to calculate your result and are not saved there. Your browser remembers your last inputs on your own device so the forms are still filled in when you come back; clearing your browser's site data removes them.</p>
+
+                <h2>If you create an account</h2>
+                <p>PEEK stores:</p>
+                <ul>
+                    <li>your name and email address;</li>
+                    <li>your password, only as a one-way scrambled value (a hash), never the password itself;</li>
+                    <li>what you save to your library: the tool, the inputs you entered (including sequences), titles and notes;</li>
+                    <li>your history: your last 100 runs, with their inputs and the primers they produced;</li>
+                    <li>anything you add to your profile (role, lab, bio, website, photo);</li>
+                    <li>invitations, messages and comments you send or receive.</li>
+                </ul>
+                <p>Saved sequences and inputs are stored in readable form, not encrypted individually, so the people who run PEEK could technically see them. Please keep that in mind for unpublished or confidential sequences.</p>
+
+                <h2>Who can see what</h2>
+                <ul>
+                    <li>Your library and history are private to you.</li>
+                    <li>A saved item is visible to other people only if you turn on its share link or invite a collaborator, and only until you turn that off.</li>
+                    <li>Your profile page shows your name and what you added to it. Your email address is never shown on it, and you can hide the page.</li>
+                </ul>
+
+                <h2>Where it is kept</h2>
+                <p>PEEK runs on servers provided by Fly.io in the United States. Account emails (confirming your address, resetting a password) are sent through Resend. Backups are kept for up to 30 days.</p>
+
+                <h2>Cookies and visit counting</h2>
+                <p>PEEK uses a cookie only to keep you signed in. There are no advertising or tracking cookies. Page visits are counted with GoatCounter, which does not use cookies or build profiles of visitors. Some page components (icons and interface scripts) are loaded from public content delivery networks (cdnjs and jsDelivr), which see your browser's request for those files.</p>
+
+                <h2>What we do not do</h2>
+                <p>We do not sell your data, show advertising, or use what you save to train AI models. PEEK's results are calculated by fixed algorithms.</p>
+
+                <h2>Deleting your data</h2>
+                <p>You can delete a saved item or clear your history at any time. To remove everything, use <a href="{{ url_for('auth.account') }}#delete">Delete my account</a> on your account page. It takes effect immediately; copies in backups are gone within 30 days.</p>
+
+                <h2>Questions</h2>
+                <p class="mb-0">Write to <a href="mailto:contact@peekbiology.com">contact@peekbiology.com</a>. PEEK is an academic project run by its two authors; this page describes what the site does and is not a legal contract.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

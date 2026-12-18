@@ -55,6 +55,24 @@
                 </form>
             </div>
         </div>
+
+        <div class="card mt-4 danger-card" id="delete">
+            <div class="card-header">
+                <h2 class="card-title mb-0">Delete my account</h2>
+            </div>
+            <div class="card-body">
+                <p class="mb-2">This permanently deletes your account, profile and photo, everything in your library, your history, and your messages. Items you shared stop being available to your collaborators. Copies other people already saved to their own library are theirs and stay.</p>
+                <p class="mb-3"><strong>This cannot be undone.</strong> Backups are kept for up to 30 days and then removed too. See the <a href="{{ url_for('auth.privacy') }}">privacy page</a>.</p>
+                <form method="POST" action="{{ url_for('auth.delete_account') }}" data-peek-nopersist>
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label" for="delete_password">Type your password to confirm</label>
+                        <input type="password" class="form-control" id="delete_password" name="password" autocomplete="current-password" required>
+                    </div>
+                    <button type="submit" class="btn btn-outline-danger">Delete my account</button>
+                </form>
+            </div>
+        </div>
     </div>
 </div>
 {% endblock %}

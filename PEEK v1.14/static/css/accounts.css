@@ -519,3 +519,10 @@
 .confirm-banner span { flex: 1 1 18rem; overflow-wrap: anywhere; }
 .confirm-banner strong { color: #ffd98a; }
 .confirm-banner .btn { white-space: nowrap; }
+
+/* ---------- Delete my account + privacy page ---------- */
+.danger-card { border-color: rgba(255, 107, 112, .4); }
+.danger-card .card-title { color: #ff9a9e; }
+.privacy-page h2 { font-size: 1.15rem; margin: 1.6rem 0 .5rem; }
+.privacy-page h2:first-child { margin-top: 0; }
+.privacy-page li { margin-bottom: .25rem; }

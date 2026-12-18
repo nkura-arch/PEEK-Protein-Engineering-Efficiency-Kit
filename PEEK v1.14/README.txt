@@ -14,6 +14,12 @@ Every tool still works without an account. An account is optional and adds:
   A banner offers "Send it again" (3 per 15 minutes). Resetting the password
   by email also confirms. Accounts made before this count as confirmed. With
   no email service set up (for example locally) nothing is asked.
+- Delete my account: on the Account page, after typing the password. It
+  removes the account, profile, photo, library, history, messages, and the
+  person's comments and collaborations on other people's items. It cannot
+  be undone; backups hold it for up to 30 days.
+- Privacy page (/privacy): what is stored, who can see it, where it is kept,
+  and how to delete it. A plain description, not a legal document.
 - Library: save a result, reopen it later, add notes.
 - Sharing: a private link anyone can open, or named collaborators, with comments.
 - History: each signed-in user's last 100 runs with the primers they produced,

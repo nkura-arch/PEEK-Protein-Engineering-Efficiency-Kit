@@ -10,7 +10,7 @@ from flask_login import current_user, login_required, login_user, logout_user
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 
 import mailer
-from models import User, db, utcnow
+from models import Collaborator, Comment, User, db, utcnow
 
 bp = Blueprint("auth", __name__)
 log = logging.getLogger("peek.auth")
@@ -351,3 +351,29 @@ def account():
                 flash("Password changed.", "success")
         return redirect(url_for("auth.account"))
     return render_template("auth/account.html")
+
+
+@bp.route("/account/delete", methods=["POST"])
+@login_required
+def delete_account():
+    """Permanently remove the signed-in account and everything it owns."""
+    if not current_user.check_password(request.form.get("password", "")):
+        flash("Wrong password. Your account was not deleted.", "error")
+        return redirect(url_for("auth.account") + "#delete")
+    user = db.session.get(User, current_user.id)
+    # Rows that point at this user from other people's items. Everything the
+    # user owns (saved items with their comments and collaborators, history,
+    # profile, photo, messages sent and received) goes with the account itself.
+    Collaborator.query.filter_by(user_id=user.id).delete()
+    Comment.query.filter_by(user_id=user.id).delete()
+    logout_user()
+    db.session.delete(user)
+    db.session.commit()
+    log.warning("An account was deleted at its owner's request.")
+    flash("Your account and everything saved in it have been deleted.", "info")
+    return redirect(url_for("auth.login"))
+
+
+@bp.route("/privacy")
+def privacy():
+    return render_template("privacy.html")
